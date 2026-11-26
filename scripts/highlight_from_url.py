@@ -20,6 +20,21 @@ from pathlib import Path
 
 import yt_dlp
 
+COOKIES_PATH = "scripts/cookies.txt"
+COOKIES_HELP = (
+    f"Error: YouTube cookies file not found at {COOKIES_PATH}.\n"
+    "YouTube often blocks downloads without a signed-in session. Export your browser's\n"
+    "youtube.com cookies in Netscape format (e.g. with a 'Get cookies.txt' browser extension,\n"
+    "or `yt-dlp --cookies-from-browser chrome --cookies scripts/cookies.txt`) and save them\n"
+    f"to {COOKIES_PATH}. This file is gitignored; never commit it."
+)
+
+
+def require_cookies():
+    if not os.path.exists(COOKIES_PATH):
+        print(COOKIES_HELP, file=sys.stderr)
+        sys.exit(1)
+
 # TODO error handling: e.g. if fail in making highlight, remove the downloaded raw footage
 
 
@@ -35,12 +50,13 @@ def download_video_and_get_path(url, output_dir="data/raw_footage/", resolution=
     Returns:
         Path to the downloaded video file
     """
+    require_cookies()
     os.makedirs(output_dir, exist_ok=True)
 
     ydl_opts = {
         "format": f"bestvideo[height<={resolution}][ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]/bestvideo[height<={resolution}][ext=mp4]+bestaudio[ext=m4a]/best[height<={resolution}][ext=mp4]/best",
         "outtmpl": os.path.join(output_dir, "%(title)s.%(ext)s"),
-        "cookiefile": "scripts/cookies.txt",
+        "cookiefile": COOKIES_PATH,
         "remote_components": ["ejs:github"],
         "quiet": False,
         "writeinfojson": True,
@@ -156,8 +172,8 @@ Examples:
         "-o",
         "--output-parent-dir",
         type=str,
-        default="newOutput",
-        help="Parent directory for output; a timestamped subdirectory is created inside (default: newOutput)",
+        default="outputs",
+        help="Parent directory for output; a timestamped subdirectory is created inside (default: outputs)",
     )
 
     # Highlight selection mode (mutually exclusive)

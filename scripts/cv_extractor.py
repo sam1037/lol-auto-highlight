@@ -44,8 +44,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  %(prog)s                                    # Extract from default video, don't save
-  %(prog)s --save                             # Extract and save to output/cv_features.json
+  %(prog)s -v data/test.mp4 --save            # Extract and save to outputs/cv_features.json
   %(prog)s --video data/test.mp4 --save       # Custom video + save
   %(prog)s -v data/test.mp4 -o test.json      # Custom video + output path
   %(prog)s --debug                            # Enable verbose logging
@@ -55,15 +54,15 @@ Examples:
     parser.add_argument(
         '-v', '--video',
         type=str,
-        default='data/rumbleVsFiddle3min.mp4',
-        help='Path to input video file (default: data/rumbleVsFiddle3min.mp4)'
+        required=True,
+        help='Path to input video file'
     )
     
     parser.add_argument(
         '-o', '--output',
         type=str,
-        default='output/cv_features.json',
-        help='Path to output JSON file (default: output/cv_features.json)'
+        default='outputs/cv_features.json',
+        help='Path to output JSON file (default: outputs/cv_features.json)'
     )
     
     parser.add_argument(

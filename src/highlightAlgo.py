@@ -5,7 +5,6 @@ Input: the extracted data from gameplay video analysis using various techniques 
 Output: representation of important moments in the gameplay video, e.g., list of time segments.
 """
 
-import json
 import logging
 
 logger = logging.getLogger(__name__)
@@ -426,43 +425,3 @@ def simple_interesting_segments_selector(
     highlights = merge_and_prune(highlights, min_seg_duration=0.25)
 
     return highlights
-
-
-if __name__ == "__main__":
-    # test gold cnt
-    with open(
-        "output/BAUS UDYR LEVEL TWO WAVE TECH 😂_720p_cv_features.json", "r"
-    ) as file:
-        sample_cv_data = json.load(file)
-    detect_interesting_gold_segments(sample_cv_data)
-    exit()
-
-    # Example usage
-    sample_timeline_data = [
-        {
-            "start_seconds": 10.0,
-            "end_seconds": 25.0,
-            "event_type": "Fighting/Short Trade",
-            "significance": "High",
-        },
-        {
-            "start_seconds": 30.0,
-            "end_seconds": 50.0,
-            "event_type": "Farming/Laning",
-            "significance": "Low",
-        },
-        {
-            "start_seconds": 55.0,
-            "end_seconds": 70.0,
-            "event_type": "Fighting/Short Trade",
-            "significance": "High",
-        },
-    ]
-    sample_cv_data = {}
-    with open("output/cv_features.json", "r") as file:
-        sample_cv_data = json.load(file)
-    highlights = simple_interesting_segments_selector(
-        cv_features_data=sample_cv_data, merged_event_timeline=sample_timeline_data
-    )
-    print("Selected Highlights:")
-    print(highlights)

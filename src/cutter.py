@@ -96,21 +96,17 @@ def cut_video_smartcut(input_video_path, segments_of_interest, output_video_path
 
 
 if __name__ == "__main__":
-    DEFAULT_SEGMENT_FILE = "output/【浪D錄播】（浪D衝韓服）慘遭針對，慢慢發育反超，大腿希維爾457個補兵帶隊逆風翻盤（CC字幕）（彈幕版）_1080p_highlights.json"
-    DEFAULT_INPUT_VIDEO = "data/raw_footage/unprocessed/【浪D錄播】（浪D衝韓服）慘遭針對，慢慢發育反超，大腿希維爾457個補兵帶隊逆風翻盤（CC字幕）（彈幕版）_1080p.mp4"
-    DEFAULT_OUTPUT_VIDEO = "output/【浪D錄播】（浪D衝韓服）慘遭針對，慢慢發育反超，大腿希維爾457個補兵帶隊逆風翻盤（CC字幕）（彈幕版）_1080p_cut.mp4"
-
     parser = argparse.ArgumentParser(
         description="Cut video based on highlight segments."
     )
     parser.add_argument(
-        "--segments", default=DEFAULT_SEGMENT_FILE, help="Path to highlights JSON file"
+        "--segments", required=True, help="Path to highlights JSON file"
     )
     parser.add_argument(
-        "--input", default=DEFAULT_INPUT_VIDEO, help="Path to input video"
+        "--input", required=True, help="Path to input video"
     )
     parser.add_argument(
-        "--output", default=DEFAULT_OUTPUT_VIDEO, help="Path to output video"
+        "--output", required=True, help="Path to output video"
     )
     args = parser.parse_args()
 

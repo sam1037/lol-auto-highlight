@@ -1,0 +1,40 @@
+{
+  "_note": "Source videos used for evaluation. Footage is not redistributed; the original videos may no longer be publicly available, so results are reproduced from the bundled extracted data.",
+  "videos": {
+    "cho": {
+      "title": "BAUS CHO GATH GOES FOR STACK WORLD RECORD 😳",
+      "channel": "Baus",
+      "url": null,
+      "duration_sec": 1302.87,
+      "fps": 60.0
+    },
+    "gragas": {
+      "title": "BAUS GRAGAS SAYS JUNGLE IS THE MOST PRIVILEGED ROLE 💀",
+      "channel": "Baus",
+      "url": null,
+      "duration_sec": 2467.22,
+      "fps": 60.0
+    },
+    "poppy": {
+      "title": "BAUS POPPY TURNS DRAGON INTO WIN CONDITION 😈",
+      "channel": "Baus",
+      "url": null,
+      "duration_sec": 1447.75,
+      "fps": 60.0
+    },
+    "sion": {
+      "title": "BAUS SION WE WERE INTING BUT SOMEHOW WON 😈",
+      "channel": "Baus",
+      "url": null,
+      "duration_sec": 2180.45,
+      "fps": 60.0
+    },
+    "only_baus": {
+      "title": "ONLY BAUS WOULD HATE BARON THIS MUCH 😈",
+      "channel": "Baus",
+      "url": null,
+      "duration_sec": 1853.35,
+      "fps": 60.0
+    }
+  }
+}

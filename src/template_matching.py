@@ -409,7 +409,7 @@ if __name__ == "__main__":
         "-o",
         "--output",
         type=str,
-        default="output/template_matching_result.jpg",
+        default="outputs/template_matching_result.jpg",
         help="Path to save the output image",
     )
 

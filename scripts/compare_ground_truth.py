@@ -312,13 +312,13 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 	parser.add_argument(
 		"--cv-features-dir",
 		type=Path,
-		default=Path("data/cv_features_json"),
-		help="Directory containing CV output JSON files",
+		default=Path("data/detected_events"),
+		help="Directory containing detected KDA event JSON files (one per video id)",
 	)
 	parser.add_argument(
 		"--tolerance-sec",
 		type=int,
-		default=1,
+		default=2,
 		help="Max absolute second difference to count as a match",
 	)
 	parser.add_argument(

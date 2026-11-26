@@ -139,17 +139,19 @@ def print_errors(errors):
 
 
 if __name__ == "__main__":
-    # Use rumbleVsFiddle3min as default test data (short video, good for quick test)
-    base = os.path.join(os.path.dirname(__file__), "..", "output")
-    cv_path = os.path.join(base, "rumbleVsFiddle3min_cv_features.json")
-    vad_path = os.path.join(base, "rumbleVsFiddle3min_vad_data.json")
+    # Use the bundled extracted data (no footage needed). Pass a video id to pick another one.
+    video_id = sys.argv[1] if len(sys.argv) > 1 else "poppy"
+    data_dir = os.path.join(os.path.dirname(__file__), "..", "data")
+    base = os.path.join(data_dir, "cv_features")
+    cv_path = os.path.join(base, f"{video_id}.json")
+    vad_path = os.path.join(data_dir, "vad", f"{video_id}.json")
 
     if not os.path.exists(cv_path):
         print(f"Test data not found: {cv_path}")
         print("Available CV feature files:")
         for f in sorted(os.listdir(base)):
-            if f.endswith("_cv_features.json"):
-                print(f"  {f}")
+            if f.endswith(".json"):
+                print(f"  {f[:-5]}")
         sys.exit(1)
 
     run_test(cv_path, vad_path)

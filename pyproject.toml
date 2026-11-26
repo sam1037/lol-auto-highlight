@@ -1,31 +1,17 @@
 [project]
-name = "fyp"
-version = "0.1.0"
-description = "Add your description here"
+name = "lol-auto-highlight"
+version = "1.0.0"
+description = "Automatic highlight generation for League of Legends gameplay videos using OCR, template matching, voice activity detection and a heatmap-based importance score."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.13"
 dependencies = [
-    "av>=16.0.1",
-    "dash>=3.3.0",
-    "dashscope>=1.25.2",
-    "dotenv>=0.9.9",
     "easyocr>=1.7.2",
     "ffmpeg-python>=0.2.0",
-    "google-generativeai>=0.8.3",
-    "markdown>=3.10.2",
     "matplotlib>=3.10.6",
-    "moviepy>=2.2.1",
-    "openai>=2.8.1",
+    "numpy",
     "opencv-python>=4.12.0.88",
     "pandas>=2.3.3",
-    "pillow>=11.0.0",
-    "plotly>=6.5.0",
-    "pypandoc[tinytex]>=1.17",
-    "pyqt6>=6.9.1",
-    "pytesseract>=0.3.13",
-    "pytest>=9.0.2",
-    "python-docx>=1.2.0",
-    "ruff>=0.14.3",
     "scikit-learn>=1.7.2",
     "scipy>=1.16.2",
     "seaborn>=0.13.2",
@@ -33,13 +19,14 @@ dependencies = [
     "smartcut>=1.7",
     "torchaudio>=2.11.0",
     "torchcodec>=0.11.0",
-    "weasyprint>=68.1",
     "yt-dlp>=2025.9.26",
 ]
 
 [dependency-groups]
 dev = [
+    "ipykernel>=6.29",
     "pytest>=8.0",
+    "ruff>=0.14.3",
 ]
 
 [tool.pytest.ini_options]

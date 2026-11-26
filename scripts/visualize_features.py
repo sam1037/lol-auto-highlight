@@ -14,7 +14,7 @@ logging.basicConfig(level=logging.INFO, format='%(message)s')
 def main():
     parser = argparse.ArgumentParser(description="Visualize extracted CV features")
     parser.add_argument('input', type=str, help='Path to cv_features.json')
-    parser.add_argument('--output', '-o', type=str, default='output/analysis_plot.png', help='Output image path')
+    parser.add_argument('--output', '-o', type=str, default='outputs/analysis_plot.png', help='Output image path')
     parser.add_argument('--no-show', action='store_true', help='Do not open plot window')
     
     args = parser.parse_args()

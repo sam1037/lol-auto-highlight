@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -91,14 +92,20 @@ def print_speech_stat(speech_timestamp: list[dict[str, float]]) -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run Silero VAD on a video and print speech stats.")
+    parser.add_argument("video", help="Path to input video")
+    parser.add_argument("-o", "--output", default="outputs/speech_timestamps.json", help="Output JSON path")
+    args = parser.parse_args()
+
     start_time = time.time()
-    source_video = (
-        "data/raw_footage/processed/BAUS CHO GATH GOES FOR STACK WORLD RECORD 😳.mp4"
-    )
+    source_video = args.video
     speech_timestamp = detect_speech_timestamps(source_video)
     print_speech_stat(speech_timestamp)
     # print(speech_timestamp)
-    with open("speech_timestamps.json", "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
+    with open(args.output, "w", encoding="utf-8") as f:
         json.dump(speech_timestamp, f, indent=4)
     # create_speech_only_video(source_video, "data/audio/speech_only.mp4")
     # create_no_speech_video(source_video, "data/audio/no_speech.mp4")

@@ -219,10 +219,10 @@ def save_tolerance_heatmap(hit_rate_curve: dict[str, Any], out_path: Path) -> No
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Generate evaluation CSV/plot artifacts")
     parser.add_argument("--ground-truth-dir", type=Path, default=Path("data/ground_truth"))
-    parser.add_argument("--cv-features-dir", type=Path, default=Path("data/cv_features_json"))
+    parser.add_argument("--cv-features-dir", type=Path, default=Path("data/detected_events"))
     parser.add_argument("--tolerance-sec", type=int, default=2)
     parser.add_argument("--hit-rate-thresholds", type=int, nargs="+", default=[0, 1, 2, 3, 4, 5])
-    parser.add_argument("--out-dir", type=Path, default=Path("data/saved_output/logs"))
+    parser.add_argument("--out-dir", type=Path, default=Path("outputs/eval"))
     return parser
 
 

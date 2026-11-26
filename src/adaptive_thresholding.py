@@ -244,7 +244,7 @@ def water_level_threshold(
 if __name__ == "__main__":
     import os
 
-    pickle_path = "output/importance_score_pickle.pkl"
+    pickle_path = "outputs/importance_score_pickle.pkl"
     if not os.path.exists(pickle_path):
         print(
             f"Pickle not found at {pickle_path}. Generate it from heatmap.ipynb first."
@@ -300,7 +300,8 @@ if __name__ == "__main__":
     # save the segments to a json file
     import json
 
-    output_path = "output/water_highlights.json"
+    output_path = "outputs/water_highlights.json"
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w") as f:
         json.dump(segments, f, indent=4)
     print(f"\nSaved {len(segments)} segments to {output_path}")

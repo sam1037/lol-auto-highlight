@@ -24,15 +24,18 @@ if __name__ == "__main__":
         "-i",
         "--input_video",
         type=str,
-        required=True,
-        help="Path to the input gameplay video file",
+        default=None,
+        help=(
+            "Path to the input gameplay video file. Optional when both --cv-features "
+            "and --vad-data are given; the video-cutting step is then skipped."
+        ),
     )
     parser.add_argument(
         "-o",
         "--output-parent-dir",
         type=str,
-        default="newOutput",
-        help="Parent directory for output; a timestamped subdirectory is created inside (default: newOutput)",
+        default="outputs",
+        help="Parent directory for output; a timestamped subdirectory is created inside (default: outputs)",
     )
     parser.add_argument(
         "--log-file",
@@ -208,8 +211,19 @@ if __name__ == "__main__":
     if args.target_ratio is None and args.threshold is None and target_seconds is None:
         args.target_ratio = 0.45
 
-    # Extract video name from path (without extension)
-    video_basename = os.path.splitext(os.path.basename(args.input_video))[0]
+    # Without a video, run from pre-extracted data only (no cutting)
+    if args.input_video is None:
+        if not (args.cv_features and args.vad_data):
+            parser.error(
+                "-i/--input_video is required unless both --cv-features and --vad-data are given"
+            )
+        if not args.skip_video:
+            print("No input video given: running from extracted data, skipping the video-cutting step.")
+            args.skip_video = True
+
+    # Run name: the video's file name, or the CV features file name when there is no video
+    name_source = args.input_video or args.cv_features
+    video_basename = os.path.splitext(os.path.basename(name_source))[0]
     short_prefix = video_basename[:5]
 
     # Build output subdirectory: output/z{DDMM_HHmm}_{video_name}
@@ -221,32 +235,34 @@ if __name__ == "__main__":
 
     os.makedirs(args.output_parent_dir, exist_ok=True)
 
-    # Check video codec — smartcut only supports H.264 (it seems)
-    try:
-        codec = subprocess.check_output(
-            [
-                "ffprobe",
-                "-v",
-                "error",
-                "-select_streams",
-                "v:0",
-                "-show_entries",
-                "stream=codec_name",
-                "-of",
-                "default=noprint_wrappers=1:nokey=1",
-                args.input_video,
-            ],
-            text=True,
-        ).strip()
-    except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        print(f"Error: could not determine video codec: {e}")
-        sys.exit(1)
+    # Check video codec — smartcut only supports H.264 (it seems).
+    # Only needed when the video will actually be cut.
+    if not args.skip_video:
+        try:
+            codec = subprocess.check_output(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "v:0",
+                    "-show_entries",
+                    "stream=codec_name",
+                    "-of",
+                    "default=noprint_wrappers=1:nokey=1",
+                    args.input_video,
+                ],
+                text=True,
+            ).strip()
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            print(f"Error: could not determine video codec: {e}")
+            sys.exit(1)
 
-    if codec != "h264":
-        print(
-            f"Error: unsupported video codec '{codec}'. Only H.264 (h264) is supported at the moment."
-        )
-        sys.exit(1)
+        if codec != "h264":
+            print(
+                f"Error: unsupported video codec '{codec}'. Only H.264 (h264) is supported at the moment."
+            )
+            sys.exit(1)
 
     # Configure logging to both file and terminal
     # log_dir = os.path.join(args.output_parent_dir, "logs")

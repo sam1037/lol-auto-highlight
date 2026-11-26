@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def plot_feature_analysis(
-    data, output_path="output/feature_analysis.png", show_plot=True
+    data, output_path="outputs/feature_analysis.png", show_plot=True
 ):
     """
     Generates a multi-panel plot based on the unified feature JSON schema.
@@ -141,7 +141,7 @@ def plot_heatmap_analysis(
     smoothed_df,
     importance_score,
     segments=None,
-    output_path="output/heatmap_analysis.png",
+    output_path="outputs/heatmap_analysis.png",
     show_plot=False,
     t_start=None,
     t_end=None,
@@ -288,7 +288,7 @@ def plot_heatmap_analysis(
 
 def plot_signal_distributions(
     weighted_df,
-    output_path="output/signal_distributions.png",
+    output_path="outputs/signal_distributions.png",
     show_plot=False,
 ):
     """

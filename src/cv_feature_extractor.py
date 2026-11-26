@@ -288,7 +288,7 @@ def extract_features(
     debug: bool = False,
     n_workers: int = 4,
     visualize_template_matching: bool = True,
-    output_dir: str = "output",
+    output_dir: str = "outputs",
 ) -> dict[str, Any]:
     """
     Extract time-series features using OCR and handles composite ROI parsing.

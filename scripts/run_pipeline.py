@@ -1,6 +1,6 @@
 """
 Runs main.py for each video in data/raw_footage (or specified files),
-saves outputs to data/saved_output, and generates CV feature visualizations.
+saves outputs to outputs/, and generates CV feature visualizations.
 """
 
 import argparse
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).parent.parent.resolve()
 DEFAULT_INPUT_DIR = REPO_ROOT / "data" / "raw_footage" / "unprocessed"
 PROCESSED_DIR = REPO_ROOT / "data" / "raw_footage" / "processed"
-DEFAULT_OUTPUT_DIR = REPO_ROOT / "output"
+DEFAULT_OUTPUT_DIR = REPO_ROOT / "outputs"
 
 
 def run_video(video_path: Path, output_dir: Path, quiet: bool):
