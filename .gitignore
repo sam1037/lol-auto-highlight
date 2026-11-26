@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+*.egg-info
+
+# Secrets / local config
+.env
+scripts/cookies.txt
+CLAUDE.md
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Media (footage is never committed)
+*.mp4
+*.m4a
+*.mkv
+*.webm
+data/raw_footage/
+
+# Generated outputs
+outputs/
+newOutput/
+output/
+*.log
+tmp*/
