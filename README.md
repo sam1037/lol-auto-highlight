@@ -2,13 +2,29 @@
 
 Automatic highlight generation for League of Legends gameplay videos.
 
-The pipeline reads the game's on-screen UI (KDA, gold, minion count, health) with OCR and template matching, detects voice activity in the audio, combines these signals into a smoothed "importance" heatmap, and cuts the most important moments into a highlight video.
+Given the raw gameplay footage, the pipeline reads the game's on-screen UI (KDA, gold, minion count, health) with OCR and template matching, detects voice activity in the audio, combines these signals into a smoothed "importance" heatmap, and cuts the most important moments into a highlight video of your selected length.
 
-Built as a Final Year Project at CUHK (2025–26).
+<p align="center">
+  <img src="docs/images/only_baus_heatmap_3in1.png" width="65%" alt="Signal heatmap and importance score">
+  <br>
+  <em>Per-signal heatmap before and after smoothing, and the combined importance score used to select highlights.</em>
+</p>
 
-![System architecture](docs/images/system_archi.png)
+## Features
 
-## Quickstart
+- Feature extraction via OCR, template matching and VAD
+- Data clean up and processing: remove outlier with median filtering and calculate rate of change
+- Highlight algorithm to determine what segments of the footage are interesting
+- User specified highlight length
+- Highlight video generation via FFmpeg
+
+<p align="center">
+  <img src="docs/images/templateMatching.png" width="60%" alt="Template matching locating UI regions">
+  <br>
+  <em>Template matching locates the in-game UI regions</em>
+</p>
+
+## Getting Started
 
 Requirements: [uv](https://docs.astral.sh/uv/) and [FFmpeg](https://ffmpeg.org/) on your `PATH`.
 
@@ -18,39 +34,77 @@ cd lol-auto-highlight
 uv sync
 ```
 
-### Run on the bundled data (no footage needed)
-
-```bash
-# Highlight selection from pre-extracted features: saves segments + plots to outputs/
-uv run src/main.py --cv-features data/cv_features/poppy.json --vad-data data/vad/poppy.json -r 0.10
-
-# Evaluate KDA event detection against the hand-labelled ground truth
-uv run scripts/compare_ground_truth.py
-```
-
-Video ids: `cho`, `gragas`, `poppy`, `sion`, `only_baus` (see [data/videos.json](data/videos.json)).
-
 ### Run on your own video
 
 ```bash
-uv run src/main.py -i path/to/gameplay.mp4 -r 0.10       # H.264 video
-uv run scripts/highlight_from_url.py "<youtube-url>" -r 0.10
+uv run src/main.py -i path/to/gameplay.mp4 -r 0.5
 ```
 
-Downloading from YouTube needs a cookies file at `scripts/cookies.txt` (the script explains how to export one).
+`-i` specifies the path to the input footage, and `-r` specifies the length of the highlight as a ratio of the original footage's length.
 
-## Data
+Results are saved to `outputs/z{DDMM_HHmm}_v{version}_{video}/`: the highlight video, the selected segments (JSON), the extracted features, and analysis plots. For example:
 
-- `data/ground_truth/`: hand-labelled kill/death/assist timestamps for 5 videos
-- `data/detected_events/`: KDA events detected by the pipeline (input to the evaluation)
-- `data/cv_features/`, `data/vad/`: full extracted time series and voice-activity segments
+```text
+outputs/z2611_1756_v0.1.1_gameplay/
+├── gamep_highlighted.mp4           Highlight video
+├── gamep_highlights.json           Selected segments (start/end timestamps)
+├── gamep_cv_features.json          Extracted CV time series
+├── gamep_vad_data.json             Voice-activity segments
+├── gamep_algo_config.json          Algorithm parameters used
+├── gamep_heatmap_analysis.png      Heatmap before/after smoothing + importance score
+├── gamep_signal_distributions.png  Per-signal score histograms
+├── gamep_cv_analysis.png           Raw/clean/rate plots per CV feature
+└── gamep_1.log                     Run log
+```
 
-The source videos are not redistributed and may no longer be publicly available, so results are reproduced from this extracted data.
+File names start with the first 5 letters of the video name.
 
-## License
+Each run saves its extracted CV features and VAD data. Pass them back in to skip extraction; without `-i`, the video-cutting step is skipped too. Sample data is bundled in `data/`:
 
-[MIT](LICENSE)
+```bash
+uv run src/main.py --cv-features data/cv_features/poppy.json --vad-data data/vad/poppy.json -r 0.5
+```
 
----
+## Project Structure
+
+```text
+.
+├── src/           Pipeline source code (entry point: main.py)
+├── scripts/       Download, evaluation and visualization tools
+├── notebooks/     Heatmap walkthrough, health-bar detection
+├── data/          Ground truth, extracted features and VAD for 5 videos
+├── templates/     Template images for UI detection
+├── tests/         Pytest suite
+└── docs/
+    └── images/    README figures
+```
+
+## Results
+
+**Processing time** (v0.1.1, 5 evaluation videos, MacBook Air M5): a 20–40 min match takes roughly 3–13 min end to end. Voice detection takes under 10 s; CV extraction and video cutting take the rest.
+
+| Video length | Total time | CV extraction | Video cutting |
+| --- | --- | --- | --- |
+| 22 min | 2.6 min | 65 s | 82 s |
+| 24 min | 4.7 min | 143 s | 132 s |
+| 31 min | 6.7 min | 197 s | 196 s |
+| 36 min | 8.9 min | 340 s | 184 s |
+| 41 min | 12.6 min | 400 s | 344 s |
+
+**KDA event detection**: events detected within ±2 s of the hand-labelled ground truth (5 videos) score F1 0.98 for kills, 0.98 for deaths and 0.94 for assists (0.60 / 0.84 / 0.83 at ±1 s).
+
+<p align="center">
+  <img src="docs/images/hit_rate_curve.png" width="55%" alt="Recall vs matching tolerance">
+  <br>
+  <em>Hit rate of detected KDA events vs. matching tolerance (seconds).</em>
+</p>
+
+## Acknowledgments
+
+Originally built as a Final Year Project at CUHK (2025–26).
 
 lol-auto-highlight isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+AI coding assistants were used in this project.
+
+[MIT License](LICENSE)
