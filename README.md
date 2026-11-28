@@ -5,7 +5,7 @@ Automatic highlight generation for League of Legends gameplay videos.
 Given the raw gameplay footage, the pipeline reads the game's on-screen UI (KDA, gold, minion count, health) with OCR and template matching, detects voice activity in the audio, combines these signals into a smoothed "importance" heatmap, and cuts the most important moments into a highlight video of your selected length.
 
 <p align="center">
-  <img src="docs/images/only_baus_heatmap_3in1.png" width="65%" alt="Signal heatmap and importance score">
+  <img src="docs/images/only_baus_heatmap_3in1.png" width="85%" alt="Signal heatmap and importance score">
   <br>
   <em>Per-signal heatmap before and after smoothing, and the combined importance score used to select highlights.</em>
 </p>
@@ -19,7 +19,7 @@ Given the raw gameplay footage, the pipeline reads the game's on-screen UI (KDA,
 - Highlight video generation via FFmpeg
 
 <p align="center">
-  <img src="docs/images/templateMatching.png" width="60%" alt="Template matching locating UI regions">
+  <img src="docs/images/templateMatching.png" width="75%" alt="Template matching locating UI regions">
   <br>
   <em>Template matching locates the in-game UI regions</em>
 </p>
@@ -94,7 +94,7 @@ uv run src/main.py --cv-features data/cv_features/poppy.json --vad-data data/vad
 **KDA event detection**: events detected within ±2 s of the hand-labelled ground truth (5 videos) score F1 0.98 for kills, 0.98 for deaths and 0.94 for assists (0.60 / 0.84 / 0.83 at ±1 s).
 
 <p align="center">
-  <img src="docs/images/hit_rate_curve.png" width="55%" alt="Recall vs matching tolerance">
+  <img src="docs/images/hit_rate_curve.png" width="75%" alt="Recall vs matching tolerance">
   <br>
   <em>Hit rate of detected KDA events vs. matching tolerance (seconds).</em>
 </p>
