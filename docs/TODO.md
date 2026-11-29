@@ -2,3 +2,5 @@
 - [ ] refactor with pipeline archi and clean up
 - [ ] dev after report: activity detection (see old repo branch)
 - [ ] FE destkop app for better interface and better manage the highlights
+- [ ] ? decision api can incorprate?
+- [ ] improve how data is moved around
