@@ -74,10 +74,13 @@ uv run pytest                 # all tests
 uv run pytest -m "not slow"   # skip tests that use a real screenshot
 ```
 
-The suite covers the CV feature extraction step:
+The suite covers CV feature extraction and a golden-master regression check:
 
 - `tests/test_cv_feature_extractor.py`: OCR text parsing for gold, KDA, minion count and health, using a mock OCR reader.
 - `tests/test_template_matching.py`: locating the UI regions with template matching, on synthetic images and (`slow`) on a real gameplay screenshot at several scales.
+- `tests/test_golden.py`: regression check that cleaning and highlight selection on the bundled data reproduce saved outputs exactly.
+
+See [docs/testing.md](docs/testing.md) for details.
 
 ## Project Structure
 

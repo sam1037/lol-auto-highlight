@@ -1,0 +1,379 @@
+[
+  {
+    "start_seconds": 0.0,
+    "end_seconds": 28.75,
+    "duration": 28.75,
+    "source": [
+      "game_start"
+    ],
+    "dominant_signal": null
+  },
+  {
+    "start_seconds": 35.75,
+    "end_seconds": 43.75,
+    "duration": 8.0,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 54.25,
+    "end_seconds": 55.75,
+    "duration": 1.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 67.25,
+    "end_seconds": 87.75,
+    "duration": 20.5,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 91.25,
+    "end_seconds": 98.75,
+    "duration": 7.5,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 109.1,
+    "end_seconds": 119.1,
+    "duration": 10.0,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 125.75,
+    "end_seconds": 127.8,
+    "duration": 2.049999999999997,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 134.25,
+    "end_seconds": 134.75,
+    "duration": 0.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 140.25,
+    "end_seconds": 143.75,
+    "duration": 3.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 148.25,
+    "end_seconds": 176.75,
+    "duration": 28.5,
+    "source": [],
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 203.75,
+    "end_seconds": 205.75,
+    "duration": 2.0,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 218.75,
+    "end_seconds": 225.25,
+    "duration": 6.5,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 230.25,
+    "end_seconds": 252.75,
+    "duration": 22.5,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 257.75,
+    "end_seconds": 299.75,
+    "duration": 42.0,
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 316.8,
+    "end_seconds": 329.4,
+    "duration": 12.599999999999966,
+    "dominant_signal": "vad"
+  },
+  {
+    "start_seconds": 351.25,
+    "end_seconds": 356.75,
+    "duration": 5.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 376.0,
+    "end_seconds": 384.75,
+    "duration": 8.75,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 393.25,
+    "end_seconds": 426.75,
+    "duration": 33.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 461.6,
+    "end_seconds": 472.25,
+    "duration": 10.649999999999977,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 491.25,
+    "end_seconds": 525.75,
+    "duration": 34.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 539.2,
+    "end_seconds": 551.75,
+    "duration": 12.549999999999955,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 581.75,
+    "end_seconds": 610.25,
+    "duration": 28.5,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 631.3,
+    "end_seconds": 645.7,
+    "duration": 14.400000000000091,
+    "dominant_signal": "vad"
+  },
+  {
+    "start_seconds": 649.8,
+    "end_seconds": 654.75,
+    "duration": 4.9500000000000455,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 675.25,
+    "end_seconds": 710.75,
+    "duration": 35.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 717.75,
+    "end_seconds": 745.75,
+    "duration": 28.0,
+    "source": [],
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 789.6,
+    "end_seconds": 811.75,
+    "duration": 22.149999999999977,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 863.1,
+    "end_seconds": 890.75,
+    "duration": 27.649999999999977,
+    "source": [],
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 943.7,
+    "end_seconds": 944.75,
+    "duration": 1.0499999999999545,
+    "dominant_signal": "vad"
+  },
+  {
+    "start_seconds": 949.25,
+    "end_seconds": 954.75,
+    "duration": 5.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 989.25,
+    "end_seconds": 991.25,
+    "duration": 2.0,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 998.2,
+    "end_seconds": 1026.25,
+    "duration": 28.049999999999955,
+    "source": [],
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 1043.75,
+    "end_seconds": 1045.25,
+    "duration": 1.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1052.25,
+    "end_seconds": 1080.25,
+    "duration": 28.0,
+    "source": [],
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1090.2,
+    "end_seconds": 1091.3,
+    "duration": 1.099999999999909,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1106.6,
+    "end_seconds": 1108.75,
+    "duration": 2.150000000000091,
+    "dominant_signal": "vad"
+  },
+  {
+    "start_seconds": 1119.1,
+    "end_seconds": 1126.9,
+    "duration": 7.800000000000182,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1151.75,
+    "end_seconds": 1183.25,
+    "duration": 31.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1187.7,
+    "end_seconds": 1207.75,
+    "duration": 20.049999999999955,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 1275.75,
+    "end_seconds": 1300.25,
+    "duration": 24.5,
+    "source": [],
+    "dominant_signal": "vad"
+  },
+  {
+    "start_seconds": 1304.75,
+    "end_seconds": 1306.25,
+    "duration": 1.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1319.25,
+    "end_seconds": 1321.25,
+    "duration": 2.0,
+    "dominant_signal": "gold"
+  },
+  {
+    "start_seconds": 1325.25,
+    "end_seconds": 1327.75,
+    "duration": 2.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1332.25,
+    "end_seconds": 1336.4,
+    "duration": 4.150000000000091,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1345.25,
+    "end_seconds": 1356.3,
+    "duration": 11.049999999999955,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1386.0,
+    "end_seconds": 1388.7,
+    "duration": 2.7000000000000455,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1401.25,
+    "end_seconds": 1405.75,
+    "duration": 4.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1415.25,
+    "end_seconds": 1416.75,
+    "duration": 1.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1424.25,
+    "end_seconds": 1428.25,
+    "duration": 4.0,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1453.25,
+    "end_seconds": 1456.25,
+    "duration": 3.0,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1491.25,
+    "end_seconds": 1522.25,
+    "duration": 31.0,
+    "source": [],
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 1529.25,
+    "end_seconds": 1532.75,
+    "duration": 3.5,
+    "dominant_signal": "gold"
+  },
+  {
+    "start_seconds": 1536.75,
+    "end_seconds": 1545.75,
+    "duration": 9.0,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1560.25,
+    "end_seconds": 1562.75,
+    "duration": 2.5,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1570.75,
+    "end_seconds": 1577.75,
+    "duration": 7.0,
+    "source": [],
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 1601.25,
+    "end_seconds": 1645.25,
+    "duration": 44.0,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1649.25,
+    "end_seconds": 1651.7,
+    "duration": 2.4500000000000455,
+    "dominant_signal": "vad"
+  },
+  {
+    "start_seconds": 1742.25,
+    "end_seconds": 1814.75,
+    "duration": 72.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1843.35,
+    "end_seconds": 1853.35,
+    "duration": 10.0,
+    "source": [
+      "game_end"
+    ],
+    "dominant_signal": null
+  }
+]
