@@ -32,7 +32,7 @@ def run_video(video_path: Path, output_dir: Path, quiet: bool):
     cmd = [
         "uv",
         "run",
-        str(REPO_ROOT / "src" / "main.py"),
+        "lol-highlight",
         "--input_video",
         str(video_path),
         "--output-dir",

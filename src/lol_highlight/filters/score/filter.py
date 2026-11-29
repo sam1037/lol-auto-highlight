@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy.ndimage import convolve1d
 
-from adaptive_thresholding import water_level_threshold
+from lol_highlight.filters.score.adaptive_threshold import water_level_threshold
 
 HIGHLIGHT_ALGO_VERSION = "0.1.1"
 
@@ -346,8 +346,8 @@ def heatmap_highlight_selector(
             "Provide at most one of: target_duration_ratio, target_seconds, threshold."
         )
 
-    from adaptive_thresholding import annotate_segments, extract_segments
-    from highlightAlgo import merge_and_prune
+    from lol_highlight.filters.score.adaptive_threshold import annotate_segments, extract_segments
+    from lol_highlight.filters.score.legacy_rules import merge_and_prune
 
     # 1. Build signal DataFrame
     df = build_signal_dataframe(cv_features_data, vad_data, bin_size)

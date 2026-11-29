@@ -1,13 +1,8 @@
 import argparse
-import sys
 import logging
 from pathlib import Path
 
-# Add src to path
-script_dir = Path(__file__).parent.resolve()
-sys.path.insert(0, str(script_dir.parent / "src"))
-
-from visualization import plot_feature_analysis, print_statistics
+from lol_highlight.viz.plots import plot_feature_analysis, print_statistics
 
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 

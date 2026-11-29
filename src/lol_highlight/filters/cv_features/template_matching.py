@@ -1,6 +1,7 @@
 # This file test with template matching to extract useful timeseries data from lol videos
 
 import argparse
+from pathlib import Path
 
 import cv2
 import easyocr
@@ -8,13 +9,15 @@ import numpy as np
 
 DEBUG = False
 
+TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "assets" / "templates"
+
 
 # class to wrap the template matching ROIs
 class TemplateMatchingROI:
     def __init__(
         self,
-        gold_template_path: str = "templates/lolGoldUI.png",
-        minion_template_path: str = "templates/minionCountUI.png",
+        gold_template_path: str = str(TEMPLATES_DIR / "lolGoldUI.png"),
+        minion_template_path: str = str(TEMPLATES_DIR / "minionCountUI.png"),
     ):
         self.gold_template_path = gold_template_path
         self.minion_template_path = minion_template_path
@@ -395,14 +398,14 @@ if __name__ == "__main__":
         "-t",
         "--template",
         type=str,
-        default="templates/lolGoldUI.png",
+        default=str(TEMPLATES_DIR / "lolGoldUI.png"),
         help="Path to the template image",
     )
     parser.add_argument(
         "-m",
         "--minion-template",
         type=str,
-        default="templates/minionCountUI.png",
+        default=str(TEMPLATES_DIR / "minionCountUI.png"),
         help="Path to the minion count UI template",
     )
     parser.add_argument(

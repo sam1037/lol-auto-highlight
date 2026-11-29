@@ -46,11 +46,11 @@ tmp=$(mktemp -d)
 for v in cho gragas only_baus poppy sion; do
   for m in "r045 -r 0.45" "r010 -r 0.1" "t1 -t 1.0"; do
     set -- ${=m}   # zsh; in bash use: set -- $m
-    uv run src/main.py --cv-features data/cv_features/$v.json --vad-data data/vad/$v.json \
+    uv run lol-highlight --cv-features data/cv_features/$v.json --vad-data data/vad/$v.json \
       $2 $3 --quiet -o $tmp/${v}_$1
     cp $tmp/${v}_$1/*/*_highlights.json tests/fixtures/golden/${v}_$1.json
   done
 done
 ```
 
-After the pipeline refactor, replace `src/main.py` with the new CLI.
+`lol-highlight` is the `src/lol_highlight/cli.py` entry point (formerly `src/main.py`).

@@ -8,14 +8,14 @@ import subprocess
 import sys
 import time
 
-import vad
-from algo_configs import AlgoConfig, get_config, list_configs
-from cutter import cut_video_smartcut
-from cv_feature_extractor import extract_features
-from newHighlightAlgo import HIGHLIGHT_ALGO_VERSION, heatmap_highlight_selector
-from timeseries_processing import process_timeseries
+from lol_highlight.config import AlgoConfig, get_config, list_configs
+from lol_highlight.filters import vad
+from lol_highlight.filters.clean import process_timeseries
+from lol_highlight.filters.cut import cut_video_smartcut
+from lol_highlight.filters.cv_features.filter import extract_features
+from lol_highlight.filters.score.filter import HIGHLIGHT_ALGO_VERSION, heatmap_highlight_selector
 
-if __name__ == "__main__":
+def main() -> None:
     overall_start_time = time.time()
 
     # 1. parse args and configure logger
@@ -402,7 +402,7 @@ if __name__ == "__main__":
             args.output_parent_dir, f"{short_prefix}_cv_analysis.png"
         )
         try:
-            from visualization import plot_feature_analysis
+            from lol_highlight.viz.plots import plot_feature_analysis
 
             plot_feature_analysis(
                 cv_feature_data, output_path=viz_output_path, show_plot=False
@@ -447,7 +447,7 @@ if __name__ == "__main__":
     if args.visualize_heatmap:
         logger.info("Generating heatmap visualization...")
         try:
-            from visualization import plot_heatmap_analysis, plot_signal_distributions
+            from lol_highlight.viz.plots import plot_heatmap_analysis, plot_signal_distributions
 
             plot_heatmap_analysis(
                 weighted_df,
@@ -524,3 +524,7 @@ if __name__ == "__main__":
         f"  - Video cutting: {step4_duration:.2f}s ({step4_duration / overall_duration * 100:.1f}%)"
     )
     logger.info("=" * 60)
+
+
+if __name__ == "__main__":
+    main()

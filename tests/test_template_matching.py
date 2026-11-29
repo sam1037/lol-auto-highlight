@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from template_matching import (
+from lol_highlight.filters.cv_features.template_matching import (
     TemplateMatchingROI,
     get_gold_count_region,
     get_health_region,

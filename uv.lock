@@ -794,7 +794,7 @@ wheels = [
 [[package]]
 name = "lol-auto-highlight"
 version = "1.0.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "easyocr" },
     { name = "ffmpeg-python" },

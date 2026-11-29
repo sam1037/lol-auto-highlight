@@ -8,10 +8,7 @@ import json
 import os
 import sys
 
-# Add src/ to path so we can import the module
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-
-from newHighlightAlgo import heatmap_highlight_selector
+from lol_highlight.filters.score.filter import heatmap_highlight_selector
 
 VALID_SIGNALS = {"gold", "health", "minion", "kills", "deaths", "assists", "vad"}
 

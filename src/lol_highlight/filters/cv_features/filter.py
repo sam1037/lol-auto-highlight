@@ -9,7 +9,7 @@ import cv2
 import easyocr
 import numpy as np
 
-from template_matching import TemplateMatchingROI
+from lol_highlight.filters.cv_features.template_matching import TemplateMatchingROI
 
 _FEATURE_KEYS = [
     "gold_count",
@@ -61,7 +61,7 @@ def detect_rois_robust(
 
     # Save visualisation of the merged ROIs on the last read frame if requested
     if merged and save_path and last_frame is not None:
-        from template_matching import draw_rois
+        from lol_highlight.filters.cv_features.template_matching import draw_rois
 
         draw_rois(last_frame, merged, save_path)
 

@@ -101,7 +101,7 @@ def run_main_pipeline(video_path, main_args):
         video_path: Path to the video file
         main_args: List of additional arguments to pass to main.py
     """
-    cmd = ["uv", "run", "src/main.py", "-i", video_path] + main_args
+    cmd = ["uv", "run", "lol-highlight", "-i", video_path] + main_args
 
     print("\n🎬 Starting highlight generation pipeline...")
     print(f"   Command: {' '.join(cmd)}\n")

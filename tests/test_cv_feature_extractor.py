@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from cv_feature_extractor import process_roi_ocr
+from lol_highlight.filters.cv_features.filter import process_roi_ocr
 
 
 class MockReader:

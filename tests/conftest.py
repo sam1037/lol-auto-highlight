@@ -11,9 +11,9 @@ def test_image_path():
 
 @pytest.fixture
 def gold_template_path():
-    return os.path.join(PROJECT_ROOT, "templates", "lolGoldUI.png")
+    return os.path.join(PROJECT_ROOT, "src", "lol_highlight", "assets", "templates", "lolGoldUI.png")
 
 
 @pytest.fixture
 def minion_template_path():
-    return os.path.join(PROJECT_ROOT, "templates", "minionCountUI.png")
+    return os.path.join(PROJECT_ROOT, "src", "lol_highlight", "assets", "templates", "minionCountUI.png")

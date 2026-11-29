@@ -2,7 +2,7 @@
 Algorithm configuration presets for heatmap_highlight_selector.
 
 Usage:
-    from algo_configs import get_config, list_configs
+    from lol_highlight.config import get_config, list_configs
 
     config = get_config("kda_focus")
     segments = heatmap_highlight_selector(
