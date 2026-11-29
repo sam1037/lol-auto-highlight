@@ -19,7 +19,7 @@ dependencies = [
     "smartcut>=1.7",
     "torchaudio>=2.11.0",
     "torchcodec>=0.11.0",
-    "yt-dlp>=2025.9.26",
+    "yt-dlp[default]>=2026.11",
 ]
 
 [dependency-groups]
