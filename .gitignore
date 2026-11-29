@@ -32,3 +32,6 @@ newOutput/
 output/
 *.log
 tmp*/
+
+# Reference example (local only)
+pipeline-example/
