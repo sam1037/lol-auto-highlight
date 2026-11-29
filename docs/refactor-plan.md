@@ -6,7 +6,7 @@ Supersedes `refactor-to-real-pipeline-plan-from-outside.md`. Filter boundaries h
 ## Goal
 
 Restructure the repo into pipes-and-filters: a runner, typed pipe contracts, and one module per filter.
-Why: learning (OOP, modularity) and code quality. When in doubt, prefer the cleaner OO design, as long as behaviour doesn't change.
+Why: learning (some dataclass, modularity) and code quality. When in doubt, prefer the cleaner OO design, as long as behaviour doesn't change.
 **Pure refactor: algorithm behaviour must not change.** Highlights on the bundled data must match the baseline exactly.
 
 ## Decisions
@@ -14,9 +14,10 @@ Why: learning (OOP, modularity) and code quality. When in doubt, prefer the clea
 | Topic | Decision |
 | --- | --- |
 | Baseline | Exact JSON equality (`==` on parsed files), no float tolerance. Includes a separate `clean` baseline. |
-| `base.py` | Filter interface: `class Filter(ABC, Generic[In, Out])` with `name` and `abstract run(self, data: In) -> Out`. One input per filter. |
-| Fan-in | `score` takes a single `ScoreInput(cv, vad)` pipe type, built by `pipeline.py`. |
-| `models.py` | Dataclasses with `to_json()` / `from_json()` that reproduce today's JSON exactly. Filters convert to the old dicts at their boundary; internals stay untouched for now. |
+| Filter shape | No base class. Each filter is a plain class: settings and setup in `__init__`, one typed `run(...)`. Use a `Protocol` only where implementations are swapped (e.g. `ROIDetector`). |
+| Fan-in | `score.run(cv: CVFeatures, vad: VADSegments)` takes two arguments; no wrapper type. |
+| Batch vs streaming | Batch between filters (pipe data is small: ~1 sample/s, and `score` needs the whole timeline), stream within a filter (CV frames). Branches run sequentially; VAD is <10 s, so parallelism isn't worth it yet. |
+| `models.py` | `@dataclass(frozen=True, slots=True)` with hand-written `to_json()` / `from_json()` that reproduce today's JSON exactly. Filters convert to the old dicts at their boundary; internals stay untouched for now. |
 | Orchestration | `pipeline.py` does everything. Filters never interact with each other and only return data. Only `cut` writes a file (the video). |
 | Config | One config (today's `AlgoConfig` and presets) for now. `pipeline.py` passes each filter what it needs; filters never import `config.py`. |
 | Highlight length | Optional: a `Target` type (`Ratio` / `Duration` / `Threshold`) instead of three mutually exclusive `None` args. |
@@ -32,7 +33,7 @@ ingest ─┬─ cv_features → clean ─┐
         └─ vad ─────────────────┴─ score → cut
 ```
 
-- `score` has two input pipes (fan-in): cleaned CV **rates** and VAD segments. This is allowed in pipes-and-filters. The rule is that `score` only *receives* those outputs and never calls `clean` or `vad`; `pipeline.py` wires them via `ScoreInput`.
+- `score` has two input pipes (fan-in): cleaned CV **rates** and VAD segments. This is allowed in pipes-and-filters. The rule is that `score` only *receives* those outputs and never calls `clean` or `vad`; `pipeline.py` passes both to `score.run(cv, vad)`.
 - There is no event-detection filter. `detect_kda_change` (in `highlightAlgo.py`) and `data/detected_events/` are **eval-only**, so they move to `eval/`.
 - Active algorithm: `newHighlightAlgo.py` (imported by `main.py`). `highlightAlgo.py` only supplies `merge_and_prune` (duplicated in `adaptive_thresholding.py`) and `detect_kda_change` (eval). Once those are relocated, delete it.
 - Health: `cv_features` stores `health_bar_width_raw`. `health_percentage` is derived in `clean` (pass 2 of `clean_timeseries`).
@@ -48,7 +49,6 @@ lol-auto-highlight/
 │   ├── models.py                # one dataclass per pipe + to_json()/from_json()
 │   ├── pipeline.py              # hardcoded filter order, wiring, timing, writing all outputs
 │   ├── filters/
-│   │   ├── base.py              # Filter(ABC, Generic[In, Out])
 │   │   ├── ingest.py            # local file or single URL → VideoInfo (was download_vid.py)
 │   │   ├── cv_features/         # filter.py, template_matching.py, healthbar.py
 │   │   ├── clean.py             # was timeseries_processing.py
@@ -73,19 +73,19 @@ lol-auto-highlight/
 | cv_features → clean | `RawCVFeatures` | metadata + per-feature `raw` |
 | clean → score | `CVFeatures` | metadata + per-feature `raw`, `clean`, `rates` (same as today's JSON) |
 | vad → score | `VADSegments` | list of `{start, end}` |
-| (fan-in) → score | `ScoreInput` | `cv: CVFeatures`, `vad: VADSegments` |
 | score → cut | `Highlights` | segments + theta + config used (+ intermediates for plots) |
 
 Keep the on-disk JSON shape the same as today, so the bundled `data/` files load unchanged.
 
 ## Design rules
 
-- Use **filter** as the term throughout (`filters/`, `Filter`). Never name a variable `filter` (it hides the built-in).
+- Use **filter** as the term throughout (`filters/`, e.g. `CleanFilter`). Never name a variable `filter` (it hides the built-in).
 - Filters never import other filters. They import only `models` and helpers in their own subpackage.
 - Filters never import `config.py`. `pipeline.py` passes each filter its settings via `__init__`.
 - Filters return data only. `pipeline.py` writes pipe JSON, plots, highlights and logs (e.g. the template-matching image currently saved inside `extract_features` moves to the pipeline). `cut` is the only filter that writes a file.
 - Only `pipeline.py` knows the filter order and wiring: a hardcoded sequence, not a DAG resolver.
 - Batch between filters, stream within a filter.
+- Pipe types are frozen dataclasses. `frozen` is shallow (it blocks reassigning fields, not editing a dict or list inside one), so segments become their own frozen `Segment` dataclass, and filters must not mutate the dicts inside `CVFeatures` (enforced by tests, or `MappingProxyType` / tuples where cheap).
 - Templates are resolved via `Path(__file__)`, not the working directory.
 - `eval/` and `viz/` sit outside the pipeline. Heatmap plots get their data from the `score` result; `pipeline.py` calls viz after `score`.
 - One copy of each default: `config.py` is the only source of weights and kernels (fixes the `vad` 0.5 vs 0.8 mismatch; keep **0.8**, which is what `main.py` runs today).
@@ -127,11 +127,11 @@ Target: all green (excluding the existing xfails) before anything moves.
 
 ### 3. Add new files and edit
 
-- Add `models.py` (pipe dataclasses + `to_json`/`from_json`), `filters/base.py` (`Filter(ABC, Generic[In, Out])`), `pipeline.py` and `cli.py`.
-- Wrap each step as a `Filter`. Filters convert to and from the old dicts at their boundary.
+- Add `models.py` (frozen pipe dataclasses + `to_json`/`from_json`), `pipeline.py` and `cli.py`.
+- Wrap each step as a filter class with a typed `run(...)`. Filters convert to and from the old dicts at their boundary.
 - Move file writing out of filters into `pipeline.py`.
 - Relocate `detect_kda_change` to `eval/kda_events.py`, keep one `merge_and_prune`, delete `highlightAlgo.py`.
-- Return a result dataclass from `score` instead of the list/5-tuple switch. Stop mutating segment dicts in place.
+- Return a result dataclass from `score` instead of the list/5-tuple switch. Segments become frozen `Segment` dataclasses, so `merge_and_prune` and VAD extension return new segments instead of mutating.
 - Optional: `Target` type for `-r` / `-d` / `-t`.
 - Update notebook imports to the new package and `config`.
 
