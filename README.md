@@ -67,8 +67,17 @@ uv run src/main.py --cv-features data/cv_features/poppy.json --vad-data data/vad
 
 ### Tests
 
-{what are the tests, how to run the tests (prereq and cmd)}
+The test dependencies (pytest) are installed by `uv sync`. No video is needed.
 
+```bash
+uv run pytest                 # all tests
+uv run pytest -m "not slow"   # skip tests that use a real screenshot
+```
+
+The suite covers the CV feature extraction step:
+
+- `tests/test_cv_feature_extractor.py`: OCR text parsing for gold, KDA, minion count and health, using a mock OCR reader.
+- `tests/test_template_matching.py`: locating the UI regions with template matching, on synthetic images and (`slow`) on a real gameplay screenshot at several scales.
 
 ## Project Structure
 
@@ -83,18 +92,6 @@ uv run src/main.py --cv-features data/cv_features/poppy.json --vad-data data/vad
 └── docs/
     └── images/    README figures
 ```
-
-## Tests
-
-```bash
-uv run pytest                 # all tests
-uv run pytest -m "not slow"   # skip tests that use a real screenshot
-```
-
-The suite covers the CV feature extraction step:
-
-- `tests/test_cv_feature_extractor.py`: OCR text parsing for gold, KDA, minion count and health, using a mock OCR reader.
-- `tests/test_template_matching.py`: locating the UI regions with template matching, on synthetic images and (`slow`) on a real gameplay screenshot at several scales.
 
 ## Results
 
