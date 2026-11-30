@@ -82,7 +82,7 @@ def test_clean_matches_bundled(video):
 def test_highlights_match_golden(video, mode):
     cv = _load(os.path.join(DATA, "cv_features", f"{video}.json"))
     vad = _load(os.path.join(DATA, "vad", f"{video}.json"))
-    cfg = get_config("default")
+    cfg = get_config("default").score
 
     # Mirrors the heatmap_highlight_selector call in lol_highlight/cli.py.
     segments = heatmap_highlight_selector(

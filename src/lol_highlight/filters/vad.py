@@ -6,10 +6,19 @@ import os
 import subprocess
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from numpy import mean, median
 from silero_vad import get_speech_timestamps, load_silero_vad, read_audio
+
+
+@dataclass(frozen=True, slots=True)
+class VADSettings:
+    """Settings for the vad filter. Values come from config.py presets."""
+
+    speech_pad_ms: int = 100  # padding added around each detected speech segment
+    min_silence_ms: int = 600  # minimum silence that splits two speech segments
 
 
 def _run_command(command: list[str]) -> str:

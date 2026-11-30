@@ -19,9 +19,9 @@ Why: learning (some dataclass, modularity) and code quality. When in doubt, pref
 | Batch vs streaming | Batch between filters (pipe data is small: ~1 sample/s, and `score` needs the whole timeline), stream within a filter (CV frames). Branches run sequentially; VAD is <10 s, so parallelism isn't worth it yet. |
 | `models.py` | `@dataclass(frozen=True, slots=True)` with hand-written `to_json()` / `from_json()` that reproduce today's JSON exactly. Filters convert to the old dicts at their boundary; internals stay untouched for now. |
 | Orchestration | `pipeline.py` does everything. Filters never interact with each other and only return data. Only `cut` writes a file (the video). |
-| Config | One config (today's `AlgoConfig` and presets) for now, grouped into extraction settings (CV sample interval, CV workers, VAD pad / min silence) and score settings. CLI flags override config values. `pipeline.py` passes each filter what it needs; filters never import `config.py`. |
+| Config | Each filter owns a frozen settings class (`ScoreSettings` in `filters/score/filter.py`, `CVSettings` in `filters/cv_features/filter.py`, `VADSettings` in `filters/vad.py`). `config.py` has the global `Config(name, score, cv, vad)` and the presets, built by importing those classes, so the dependency points from config to filters and filters never import `config.py`. CLI flags override a preset via `dataclasses.replace`. `pipeline.py` passes each filter its section, e.g. `ScoreFilter(config.score)`. `*_algo_config.json` is now nested by filter. |
 | Highlight length | Two plain config fields, no union type: `target_ratio: float = 0.45` and `threshold: float \| None = None`. `-r` sets the ratio, `-d` is converted to a ratio by `pipeline.py` (seconds / video duration), `-t` sets the threshold, which wins when set (no binary search). `-t` can't become a ratio: the duration it yields is only known after scoring. |
-| Score output | `score.run` returns `ScoreResult(highlights, debug)`. Only `Highlights` (segments) goes to `cut` and `*_highlights.json`; `ScoreDebug` (theta + intermediates) goes to viz. `debug` is always returned (it's computed anyway), replacing the list / 5-tuple switch on `return_intermediates`. |
+| Score output | `score.run` returns `tuple[HighlightSegments, ScoreDebugData]`; no wrapper type (two typed items don't need one). Only `HighlightSegments` goes to `cut` and `*_highlights.json`; `ScoreDebugData` (theta + intermediates) goes to viz. Debug data is always returned (it's computed anyway), replacing the list / 5-tuple switch on `return_intermediates`. |
 | Git | `git mv`, rename-only commits (no content edits in the same commit), merge without squashing. |
 | URL input | `ingest` downloads a single URL to a local file. Batch mode from `highlight_from_url.py` is dropped. |
 | Notebooks | Update imports to the new package and read defaults from `config` (e.g. `get_config("default")`). |
@@ -33,8 +33,8 @@ Design sketch with the pipe entities and config: [images/pipeline-design.png](im
 
 ```
 ingest ─┬─ cv_features → clean ─┐
-        ├─ vad ─────────────────┴─ score ─┬─ Highlights → cut
-        │                                 └─ ScoreDebug → viz (via pipeline.py)
+        ├─ vad ─────────────────┴─ score ─┬─ HighlightSegments → cut
+        │                                 └─ ScoreDebugData → viz (via pipeline.py)
         └─ VideoInfo ───────────────────────────────────→ cut
 ```
 
@@ -72,26 +72,27 @@ lol-auto-highlight/
 └── outputs/                     # gitignored
 ```
 
-## Pipe types (`models.py`)
+## Pipe types (`models.py`) — done
 
 | Pipe | Type | Contents |
 | --- | --- | --- |
-| ingest → cv_features, vad, cut | `VideoInfo` | path, name (derived from path), fps, duration |
-| cv_features → clean | `RawCVFeatures` | metadata + per-feature `raw` |
-| clean → score | `CVFeatures` | metadata + per-feature `raw`, `clean`, `rates` (same as today's JSON) |
+| ingest → cv_features, vad, cut | `VideoInfo` | `path: Path`, `fps`, `duration`; `filename` is a property (`path.stem`) |
+| cv_features → clean | `RawCVFeatures` | `metadata: CVMetadata` + `features`, each with only `{"raw": ...}` |
+| clean → score | `CVFeatures` | `metadata: CVMetadata` + `features`, each with `raw`, `clean`, `rates` (same as today's JSON) |
 | vad → score | `VADSegments` | tuple of `Segment` |
-| score → cut | `Highlights` | tuple of `HighlightSegment` only (same as today's `*_highlights.json`) |
-| score → viz (via pipeline) | `ScoreDebug` | `theta: float`, `weighted_df` / `smoothed_df: pd.DataFrame` (rows = signals, columns = time bins), `importance_score: pd.Series` |
+| score → cut | `HighlightSegments` | tuple of `HighlightSegment` only (same as today's `*_highlights.json`) |
+| score → viz (via pipeline) | `ScoreDebugData` | `theta: float`, `weighted_df` / `smoothed_df: pd.DataFrame` (rows = signals, columns = 0.5 s time bins), `importance_score: pd.Series`. Not serialized. |
 
 Supporting types:
 
-- `ScoreResult(highlights: Highlights, debug: ScoreDebug)`: what `score.run` returns; `pipeline.py` splits it.
-- `Segment(start, end)` in seconds; JSON keys `start` / `end`.
-- `HighlightSegment`: `start_seconds`, `end_seconds`, `duration` (derived, but still written to JSON), `source: list[str]` (optional: the key is absent on some segments), `dominant_signal: str | None`.
-- CV metadata: `fps`, `video_path`, `video_duration`, `sample_interval_sec`. The interval comes from config (today hardcoded in `cli.py`) but is also recorded here, so a saved file describes how it was produced.
-- CV series (`raw` / `clean` / `rates`) are dicts keyed by **frame number** (a string in JSON, e.g. `"60"` = 1 s at 60 fps), not seconds. They are sparse: frames where OCR failed are missing, so features don't share a time axis, and `rates` keys are midpoints between samples.
+- `Segment(start, end)` in seconds, `duration` as a property; JSON keys `start` / `end`.
+- `HighlightSegment(Segment)`: adds `source: tuple[str, ...] | None` and `dominant_signal: Signal | None`. JSON keys `start_seconds` / `end_seconds`; `duration` is derived but still written. `source` has three states: `None` (key absent), `()` (`[]`), or a list. The key renaming lives only in `to_json` / `from_json`.
+- `CVMetadata`: `fps`, `video_path: str`, `sample_interval_sec`, `video_duration` (flat, as in the JSON). `CVMetadata.from_video(video, interval)` builds it. The interval comes from config (today hardcoded in `cli.py`) but is also recorded here, so a saved file describes how it was produced.
+- Name sets as `Literal`s: `Feature` (the 10 CV keys, e.g. `gold_count`, checked in `from_json`; unknown names raise) and `Signal` (score labels: `gold`, `health`, `minion`, `kills`, `deaths`, `assists`, `vad`). `SIGNALS` in `score` maps one to the other. `StageName` = `raw` / `clean` / `rates`.
+- CV features are **shallow** for now: `Mapping[Feature, Mapping[StageName, JsonSeries]]`, where `JsonSeries` is today's dict keyed by **frame number as a string** (`"60"` = 1 s at 60 fps). Not every stage is present (`health_bar_width_raw` has no `rates`; `health_percentage.raw` is `{}`). Series are sparse: frames where OCR failed are missing, so features don't share a time axis, and `rates` keys are midpoints between samples. Deep typing waits for the internals rewrite (see Later): until filters read the typed form, converting every key there and back would be pure overhead.
+- Access: `cv.features["gold_count"]["rates"]["90"]`, `cv.metadata.fps`.
 
-Keep the on-disk JSON shape the same as today, so the bundled `data/` files load unchanged. The viz plot also needs `Highlights` (it draws the selected segments over the heatmap).
+Keep the on-disk JSON shape the same as today, so the bundled `data/` files load unchanged. `tests/test_models.py` checks this: exact `from_json(x).to_json() == x` round trips on all golden highlights, VAD files and CV files (cleaned and raw-only). The viz plot also needs `HighlightSegments` (it draws the selected segments over the heatmap).
 
 ## Design rules
 
@@ -104,7 +105,7 @@ Keep the on-disk JSON shape the same as today, so the bundled `data/` files load
 - Pipe types are frozen dataclasses. `frozen` is shallow (it blocks reassigning fields, not editing a dict or list inside one), so segments become their own frozen `Segment` dataclass, and filters must not mutate the dicts inside `CVFeatures` (enforced by tests, or `MappingProxyType` / tuples where cheap).
 - Templates are resolved via `Path(__file__)`, not the working directory.
 - `eval/` and `viz/` sit outside the pipeline. Heatmap plots get their data from the `score` result; `pipeline.py` calls viz after `score`.
-- One copy of each default: `config.py` is the only source of weights and kernels (fixes the `vad` 0.5 vs 0.8 mismatch; keep **0.8**, which is what `main.py` runs today).
+- One copy of each default: `config.py` is the only source of weights and kernels (fixes the `vad` 0.5 vs 0.8 mismatch; keep **0.8**, which is what `main.py` runs today). Done: `DEFAULT_SIGNAL_IMPORTANCES` / `DEFAULT_KERNEL_PARAMS` are gone from `score`, and its functions require the settings.
 
 ## Loading saved outputs (no cache system yet)
 
@@ -147,12 +148,12 @@ Verified after the move: 61 passed, 3 xpassed; `uv run lol-highlight` output mat
 
 ### 3. Add new files and edit
 
-- Add `models.py` (frozen pipe dataclasses + `to_json`/`from_json`), `pipeline.py` and `cli.py`.
+- Add `models.py` (frozen pipe dataclasses + `to_json`/`from_json`) — done, with `tests/test_models.py`. Then `pipeline.py` and the new `cli.py`.
 - Wrap each step as a filter class with a typed `run(...)`. Filters convert to and from the old dicts at their boundary.
 - Move file writing out of filters into `pipeline.py`.
 - Relocate `detect_kda_change` to `eval/kda_events.py`, keep one `merge_and_prune`, delete `highlightAlgo.py`.
-- Return `ScoreResult(highlights, debug)` from `score` instead of the list/5-tuple switch; always include `debug` and drop `return_intermediates`. Segments become frozen `Segment` / `HighlightSegment` dataclasses, so `merge_and_prune` and VAD extension return new segments instead of mutating.
-- Move settings into config: `sample_interval_sec` (hardcoded in `cli.py`), CV workers, VAD pad / min silence (CLI flags today), and `target_ratio` / `threshold` (the 0.45 default is in `cli.py` today). Keep the same target defaults in every preset, so presets still don't change the thresholding mode.
+- Return `(HighlightSegments, ScoreDebugData)` from `score` instead of the list/5-tuple switch; always include the debug data and drop `return_intermediates`. Segments become frozen `Segment` / `HighlightSegment` dataclasses, so `merge_and_prune` and VAD extension return new segments instead of mutating.
+- Move settings into config — done: `sample_interval_sec`, CV workers, VAD pad / min silence and `target_ratio` / `threshold` now live in the per-filter settings, with the same defaults in every preset. Removed: the unused `_DEV` preset, the legacy `0.1.2`–`0.1.4` config aliases, and score's own `__main__` CLI (`lol-highlight --cv-features` covers it). `-d` still passes seconds to `score` for now; converting it to a ratio moves into `pipeline.py`.
 - Update notebook imports to the new package and `config`.
 
 ### 4. Verify
@@ -165,11 +166,10 @@ Verified after the move: 61 passed, 3 xpassed; `uv run lol-highlight` output mat
 ## Later (optional)
 
 - Rewrite filter internals to use the `models.py` dataclasses directly instead of dicts (checked against the same baselines).
-- CV series as `pd.Series` (int frame index), one per feature per stage (`FeatureSeries(raw, clean, rates)`), not one wide DataFrame (features don't share a time axis). Turn on pandas Copy-on-Write, since `frozen` doesn't stop editing a Series. `to_json` still writes today's `{"60": value}` dicts by hand (not `Series.to_json()`). VAD segments and highlights stay tuples of dataclasses.
+- Deep CV typing: replace the shallow `Mapping[StageName, JsonSeries]` with `FeatureSeries(raw, clean=None, rates=None)` and int frame keys (string ↔ int converted only in `to_json` / `from_json`; all 224k bundled keys are canonical ints, so it's lossless). Series as `pd.Series` (int frame index), one per feature per stage, not one wide DataFrame (features don't share a time axis). Turn on pandas Copy-on-Write, since `frozen` doesn't stop editing a Series. `to_json` still writes today's `{"60": value}` dicts by hand (not `Series.to_json()`). VAD segments and highlights stay tuples of dataclasses.
 - Drop OCR `health_current` / `health_max` (unused by `score`; saves OCR time). This changes `cv_features` output.
 - A database only if cross-run queries are ever needed (e.g. eval across many runs): SQLite (JSON columns) or DuckDB over the existing JSON files, not a NoSQL server.
 - To decide: rename the distribution `lol-auto-highlight` → `lol-highlight` to match the command; add `__main__.py` so `python -m lol_highlight` works.
-- Per-filter configs (`CVConfig`, `VADConfig`, `CleanConfig`, `ScoreConfig`) if the single config gets unwieldy.
 - Caching: `--from` / `--to`, writes to `outputs/cache/{filter}/{video}.json`, reads fall back to committed data. Commit only `cv_features` and `vad`.
 - Move `data/cv_features`, `data/vad` into `data/cache/` once caching exists.
 - Batch URL mode, if needed again.

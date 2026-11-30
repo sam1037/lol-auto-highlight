@@ -7,13 +7,35 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import replace
 
-from lol_highlight.config import AlgoConfig, get_config, list_configs
+from lol_highlight.config import Config, get_config, list_configs
 from lol_highlight.filters import vad
 from lol_highlight.filters.clean import process_timeseries
 from lol_highlight.filters.cut import cut_video_smartcut
 from lol_highlight.filters.cv_features.filter import extract_features
 from lol_highlight.filters.score.filter import HIGHLIGHT_ALGO_VERSION, heatmap_highlight_selector
+
+def _apply_cli_overrides(config: Config, args: argparse.Namespace) -> Config:
+    """Return a copy of the preset with every CLI flag that was given applied."""
+    cv = config.cv
+    if args.cv_workers is not None:
+        cv = replace(cv, workers=args.cv_workers)
+
+    vad_settings = config.vad
+    if args.vad_speech_pad_ms is not None:
+        vad_settings = replace(vad_settings, speech_pad_ms=args.vad_speech_pad_ms)
+    if args.vad_min_silence_ms is not None:
+        vad_settings = replace(vad_settings, min_silence_ms=args.vad_min_silence_ms)
+
+    score = config.score
+    if args.target_ratio is not None:
+        score = replace(score, target_ratio=args.target_ratio, threshold=None)
+    if args.threshold is not None:
+        score = replace(score, threshold=args.threshold)
+
+    return replace(config, cv=cv, vad=vad_settings, score=score)
+
 
 def main() -> None:
     overall_start_time = time.time()
@@ -46,20 +68,22 @@ def main() -> None:
     parser.add_argument(
         "--cv-workers",
         type=int,
-        default=4,
-        help="Number of parallel workers for CV feature extraction (default: 4)",
+        default=None,
+        help="Number of parallel workers for CV feature extraction (default: from --config, 4)",
     )
     parser.add_argument(
         "--vad-speech-pad-ms",
         type=int,
-        default=100,
-        help="Padding added around each detected speech segment in ms (default: 100)",
+        default=None,
+        help="Padding added around each detected speech segment in ms "
+        "(default: from --config, 100)",
     )
     parser.add_argument(
         "--vad-min-silence-ms",
         type=int,
-        default=600,
-        help="Minimum silence duration to split speech segments in ms (default: 600)",
+        default=None,
+        help="Minimum silence duration to split speech segments in ms "
+        "(default: from --config, 600)",
     )
     parser.add_argument(
         "--quiet",
@@ -152,10 +176,10 @@ def main() -> None:
         default="default",
         metavar="NAME",
         help=(
-            "Named algorithm preset controlling signal weights, smoothing, and "
-            "segment parameters. Does NOT affect thresholding mode (-r/-d/-t). "
+            "Named preset with the settings for every filter (signal weights, smoothing, "
+            "segment parameters, default highlight length, CV and VAD settings). "
+            "Flags such as -r/-d/-t, --cv-workers and --vad-* override it. "
             f"Available: {', '.join(list_configs())}. "
-            "Legacy version aliases '0.1.2', '0.1.3', '0.1.4' are also accepted. "
             "(default: default)"
         ),
     )
@@ -187,16 +211,18 @@ def main() -> None:
         default=None,
         metavar="THETA",
         help="Fixed importance threshold — include every moment with score > THETA. "
-        "Skips binary search. Default: -r 0.45 if neither flag is given.",
+        "Skips binary search. Default: the preset's target ratio (0.45) "
+        "if no -r/-d/-t is given.",
     )
 
     args = parser.parse_args()
 
-    # Resolve algorithm config preset
+    # Resolve the config preset, then apply CLI overrides (presets are frozen)
     try:
-        algo_config: AlgoConfig = get_config(args.config)
+        config: Config = get_config(args.config)
     except ValueError as e:
         parser.error(str(e))
+    config = _apply_cli_overrides(config, args)
 
     # Parse --duration into seconds
     target_seconds: float | None = None
@@ -207,9 +233,15 @@ def main() -> None:
         else:
             target_seconds = float(args.duration)
 
-    # Default to 45% ratio if no mode is specified
-    if args.target_ratio is None and args.threshold is None and target_seconds is None:
-        args.target_ratio = 0.45
+    # Highlight length: -d (seconds) > threshold > target ratio
+    # (only one of -r/-d/-t can be given; without any, the preset's target_ratio is used)
+    target_ratio: float | None = None
+    threshold: float | None = None
+    if target_seconds is None:
+        if config.score.threshold is not None:
+            threshold = config.score.threshold
+        else:
+            target_ratio = config.score.target_ratio
 
     # Without a video, run from pre-extracted data only (no cutting)
     if args.input_video is None:
@@ -307,14 +339,14 @@ def main() -> None:
     logger.info(f"Input video: {args.input_video}")
     logger.info(f"Output directory: {args.output_parent_dir}")
     logger.info(f"Logging to: {log_file}")
-    if args.target_ratio is not None:
-        logger.info(f"highlight mode: target ratio = {args.target_ratio:.0%}")
+    if target_ratio is not None:
+        logger.info(f"highlight mode: target ratio = {target_ratio:.0%}")
     elif target_seconds is not None:
         logger.info(
             f"highlight mode: target duration = {target_seconds:.0f}s ({args.duration})"
         )
     else:
-        logger.info(f"highlight mode: fixed threshold = {args.threshold}")
+        logger.info(f"highlight mode: fixed threshold = {threshold}")
     logger.info("=" * 30)
 
     # Step 2: process the video to understand it: merged event timeline, timeseries feature data etc.
@@ -349,8 +381,8 @@ def main() -> None:
     else:
         cv_feature_data = extract_features(
             local_file_path,
-            sample_interval_sec=1,
-            n_workers=args.cv_workers,
+            sample_interval_sec=config.cv.sample_interval_sec,
+            n_workers=config.cv.workers,
             visualize_template_matching=args.visualize_template_matching,
             output_dir=args.output_parent_dir,
         )
@@ -372,8 +404,8 @@ def main() -> None:
     else:
         vad_data = vad.detect_speech_timestamps(
             source_video_path=local_file_path,
-            speech_pad_ms=args.vad_speech_pad_ms,
-            min_silence_duration_ms=args.vad_min_silence_ms,
+            speech_pad_ms=config.vad.speech_pad_ms,
+            min_silence_duration_ms=config.vad.min_silence_ms,
         )
         if args.save_vad_features and vad_data:
             vad_data_path = os.path.join(
@@ -420,19 +452,19 @@ def main() -> None:
     logger.info("Step 3: Running highlight selection algorithm...")
     step3_start_time = time.time()
     weighted_df = smoothed_df = importance_score = theta = None
-    logger.info(f"Algorithm config: '{algo_config.name}'")
+    logger.info(f"Algorithm config: '{config.name}'")
     result = heatmap_highlight_selector(
         cv_features_data=cv_feature_data,
         vad_data=vad_data,
-        target_duration_ratio=args.target_ratio,
+        target_duration_ratio=target_ratio,
         target_seconds=target_seconds,
-        threshold=args.threshold,
-        signal_importances=algo_config.signal_importances,
-        kernel_params=algo_config.kernel_params,
-        normalization_percentile=algo_config.normalization_percentile,
-        merge_gap=algo_config.merge_gap,
-        min_duration=algo_config.min_duration,
-        extend_vad_boundaries=algo_config.extend_vad_boundaries,
+        threshold=threshold,
+        signal_importances=config.score.signal_importances,
+        kernel_params=config.score.kernel_params,
+        normalization_percentile=config.score.normalization_percentile,
+        merge_gap=config.score.merge_gap,
+        min_duration=config.score.min_duration,
+        extend_vad_boundaries=config.score.extend_vad_boundaries,
         return_intermediates=args.visualize_heatmap,
     )
     if args.visualize_heatmap:
@@ -484,7 +516,7 @@ def main() -> None:
     # Save algorithm config used for this run
     config_path = os.path.join(args.output_parent_dir, f"{short_prefix}_algo_config.json")
     with open(config_path, "w") as f:
-        json.dump(algo_config.to_dict(), f, indent=2)
+        json.dump(config.to_json(), f, indent=2)
     logger.info(f"✓ Algorithm config saved to {config_path}")
 
     # 4. call cutter module to cut the video and save to output

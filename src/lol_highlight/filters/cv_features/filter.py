@@ -3,6 +3,7 @@ import logging
 import math
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass
 from typing import Any, Optional, Protocol
 
 import cv2
@@ -10,6 +11,15 @@ import easyocr
 import numpy as np
 
 from lol_highlight.filters.cv_features.template_matching import TemplateMatchingROI
+
+
+@dataclass(frozen=True, slots=True)
+class CVSettings:
+    """Settings for the cv_features filter. Values come from config.py presets."""
+
+    sample_interval_sec: float = 1  # read the UI once per this many seconds of video
+    workers: int = 4  # parallel extraction processes
+
 
 _FEATURE_KEYS = [
     "gold_count",
