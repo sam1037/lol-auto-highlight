@@ -18,6 +18,8 @@ Given the raw gameplay footage, the pipeline reads the game's on-screen UI (KDA,
 - User specified highlight length
 - Highlight video generation via FFmpeg
 
+
+
 <p align="center">
   <img src="docs/images/templateMatching.png" width="75%" alt="Template matching locating UI regions">
   <br>
@@ -37,10 +39,10 @@ uv sync
 ### Run on your own video
 
 ```bash
-uv run src/main.py -i path/to/gameplay.mp4 -r 0.5
+uv run lol-highlight -i path/to/gameplay.mp4 -r 0.5
 ```
 
-`-i` specifies the path to the input footage, and `-r` specifies the length of the highlight as a ratio of the original footage's length.
+`-i` specifies the path to the input footage, and `-r` specifies the length of the highlight as a ratio of the original footage's length (default to 0.45 when not provided).
 
 Results are saved to `outputs/z{DDMM_HHmm}_v{version}_{video}/`: the highlight video, the selected segments (JSON), the extracted features, and analysis plots. For example:
 
@@ -62,7 +64,7 @@ File names start with the first 5 letters of the video name.
 Each run saves its extracted CV features and VAD data. Pass them back in to skip extraction; without `-i`, the video-cutting step is skipped too. Sample data is bundled in `data/`:
 
 ```bash
-uv run src/main.py --cv-features data/cv_features/poppy.json --vad-data data/vad/poppy.json -r 0.5
+uv run lol-highlight --cv-features data/cv_features/poppy.json --vad-data data/vad/poppy.json -r 0.5
 ```
 
 ### Tests
@@ -84,16 +86,29 @@ See [docs/testing.md](docs/testing.md) for details.
 
 ## Project Structure
 
+The pipeline is a chain of filters, each taking typed data in and passing typed data on: `ingest` → `cv feature extraction` and `vad` → `clean & rate of change` → `score` → `cut`.
+
+<p align="center">
+  <img src="docs/images/pipeline-design.png" width="100%" alt="Pipeline design: filters and the data passed between them">
+  <br>
+  <em>Pipeline design: the filters, the data each one passes on, and the config.</em>
+</p>
+
 ```text
 .
-├── src/           Pipeline source code (entry point: main.py)
-├── scripts/       Download, evaluation and visualization tools
-├── notebooks/     Heatmap walkthrough, health-bar detection
-├── data/          Ground truth, extracted features and VAD for 5 videos
-├── templates/     Template images for UI detection
-├── tests/         Pytest suite
+├── src/lol_highlight/
+│   ├── cli.py         Entry point for the lol-highlight command
+│   ├── config.py      Algorithm presets and settings
+│   ├── filters/       One module per filter: ingest, cv_features, clean, vad, score, cut
+│   ├── assets/        Template images for UI detection
+│   ├── eval/          Comparison against ground truth
+│   └── viz/           Analysis plots
+├── tests/             Pytest suite
+├── scripts/           Download, evaluation and visualization tools
+├── notebooks/         Heatmap walkthrough, health-bar detection
+├── data/              Ground truth, extracted features and VAD for 5 videos
 └── docs/
-    └── images/    README figures
+    └── images/        README figures
 ```
 
 ## Results
