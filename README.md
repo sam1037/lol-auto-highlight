@@ -18,8 +18,6 @@ Given the raw gameplay footage, the pipeline reads the game's on-screen UI (KDA,
 - User specified highlight length
 - Highlight video generation via FFmpeg
 
-
-
 <p align="center">
   <img src="docs/images/templateMatching.png" width="75%" alt="Template matching locating UI regions">
   <br>
