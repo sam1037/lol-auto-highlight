@@ -1,4 +1,4 @@
-# This file test with template matching to extract useful timeseries data from lol videos
+# This file use template matching to extract useful timeseries data from lol videos
 
 import argparse
 from pathlib import Path

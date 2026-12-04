@@ -27,11 +27,27 @@ from pathlib import Path
 
 import ffmpeg
 
+from lol_highlight.models import HighlightSegments, VideoInfo
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
+
+
+class CutFilter:
+    def __init__(self) -> None:
+        pass
+
+    def run(
+        self,
+        videoInfo: VideoInfo,
+        highlight_segments: HighlightSegments,
+        output_path: Path,
+    ) -> Path:
+        # TODO refactor form the cut video smartcut method
+        return Path()
 
 
 def cut_video_smartcut(input_video_path, segments_of_interest, output_video_path):
@@ -102,12 +118,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--segments", required=True, help="Path to highlights JSON file"
     )
-    parser.add_argument(
-        "--input", required=True, help="Path to input video"
-    )
-    parser.add_argument(
-        "--output", required=True, help="Path to output video"
-    )
+    parser.add_argument("--input", required=True, help="Path to input video")
+    parser.add_argument("--output", required=True, help="Path to output video")
     args = parser.parse_args()
 
     with open(args.segments, "r") as f:

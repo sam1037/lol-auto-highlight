@@ -11,6 +11,7 @@ import easyocr
 import numpy as np
 
 from lol_highlight.filters.cv_features.template_matching import TemplateMatchingROI
+from lol_highlight.models import RawCVFeatures, VideoInfo
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,13 @@ class CVSettings:
 
     sample_interval_sec: float = 1  # read the UI once per this many seconds of video
     workers: int = 4  # parallel extraction processes
+
+
+class CVFeaturesFilter:
+    def __init__(self, settings: CVSettings = CVSettings()) -> None:
+        self.settings = settings
+
+    def run(self, video: VideoInfo) -> RawCVFeatures: ...
 
 
 _FEATURE_KEYS = [

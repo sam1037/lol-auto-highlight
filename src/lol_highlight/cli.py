@@ -14,7 +14,11 @@ from lol_highlight.filters import vad
 from lol_highlight.filters.clean import process_timeseries
 from lol_highlight.filters.cut import cut_video_smartcut
 from lol_highlight.filters.cv_features.filter import extract_features
-from lol_highlight.filters.score.filter import HIGHLIGHT_ALGO_VERSION, heatmap_highlight_selector
+from lol_highlight.filters.score.filter import (
+    HIGHLIGHT_ALGO_VERSION,
+    heatmap_highlight_selector,
+)
+
 
 def _apply_cli_overrides(config: Config, args: argparse.Namespace) -> Config:
     """Return a copy of the preset with every CLI flag that was given applied."""
@@ -250,7 +254,9 @@ def main() -> None:
                 "-i/--input_video is required unless both --cv-features and --vad-data are given"
             )
         if not args.skip_video:
-            print("No input video given: running from extracted data, skipping the video-cutting step.")
+            print(
+                "No input video given: running from extracted data, skipping the video-cutting step."
+            )
             args.skip_video = True
 
     # Run name: the video's file name, or the CV features file name when there is no video
@@ -350,6 +356,7 @@ def main() -> None:
     logger.info("=" * 30)
 
     # Step 2: process the video to understand it: merged event timeline, timeseries feature data etc.
+    # TODO remove event timeline cuz no longer in use
     logger.info("Step 2.1: Processing video to generate event timeline...")
     step2_start_time = time.time()
     local_file_path = args.input_video
@@ -479,7 +486,10 @@ def main() -> None:
     if args.visualize_heatmap:
         logger.info("Generating heatmap visualization...")
         try:
-            from lol_highlight.viz.plots import plot_heatmap_analysis, plot_signal_distributions
+            from lol_highlight.viz.plots import (
+                plot_heatmap_analysis,
+                plot_signal_distributions,
+            )
 
             plot_heatmap_analysis(
                 weighted_df,
@@ -514,7 +524,9 @@ def main() -> None:
     logger.info(f"✓ Selected highlights saved to {highlights_path}")
 
     # Save algorithm config used for this run
-    config_path = os.path.join(args.output_parent_dir, f"{short_prefix}_algo_config.json")
+    config_path = os.path.join(
+        args.output_parent_dir, f"{short_prefix}_algo_config.json"
+    )
     with open(config_path, "w") as f:
         json.dump(config.to_json(), f, indent=2)
     logger.info(f"✓ Algorithm config saved to {config_path}")

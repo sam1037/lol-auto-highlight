@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from lol_highlight.filters.cv_features.filter import CVSettings
+from lol_highlight.filters.ingest import IngestSettings
 from lol_highlight.filters.score.filter import ScoreSettings
 from lol_highlight.filters.vad import VADSettings
 
@@ -33,6 +34,7 @@ class Config:
 
     name: str
     score: ScoreSettings
+    ingest: IngestSettings = field(default_factory=IngestSettings)
     cv: CVSettings = field(default_factory=CVSettings)
     vad: VADSettings = field(default_factory=VADSettings)
 
@@ -44,6 +46,7 @@ class Config:
 # ── Preset definitions ────────────────────────────────────────────────────────
 # Presets differ only in score settings; cv / vad use the defaults.
 
+# todo add ingest settings
 _DEFAULT = Config(
     name="default",
     score=ScoreSettings(

@@ -17,7 +17,13 @@ import pandas as pd
 from scipy.ndimage import convolve1d
 
 from lol_highlight.filters.score.adaptive_threshold import water_level_threshold
-from lol_highlight.models import Signal
+from lol_highlight.models import (
+    CVFeatures,
+    HighlightSegments,
+    ScoreDebugData,
+    Signal,
+    VADSegments,
+)
 
 HIGHLIGHT_ALGO_VERSION = "0.1.1"
 
@@ -42,7 +48,9 @@ class ScoreSettings:
     """Settings for the score filter. Values come from config.py presets."""
 
     signal_importances: Mapping[Signal, float]  # weight per signal; 1 ≈ baseline
-    kernel_params: Mapping[Signal, tuple[float, float]]  # (sigma_pre_sec, sigma_post_sec)
+    kernel_params: Mapping[
+        Signal, tuple[float, float]
+    ]  # (sigma_pre_sec, sigma_post_sec)
     merge_gap: float = 3.0  # merge segments with gap <= this (s)
     min_duration: float = 0.25  # drop segments shorter than this (s)
     normalization_percentile: float = 0.75
@@ -51,6 +59,16 @@ class ScoreSettings:
     # (fixed theta, no search). -r / -t on the CLI override these.
     target_ratio: float = 0.45
     threshold: float | None = None
+
+
+# fliter class
+class ScoreFilter:
+    def __init__(self, settings: ScoreSettings) -> None:
+        self.settings = settings
+
+    def run(
+        self, CVFeatures: CVFeatures, VADSegments: VADSegments
+    ) -> tuple[HighlightSegments, ScoreDebugData]: ...
 
 
 # ── Pipeline functions ──────────────────────────────────────────────────────
@@ -342,7 +360,10 @@ def heatmap_highlight_selector(
             "Provide at most one of: target_duration_ratio, target_seconds, threshold."
         )
 
-    from lol_highlight.filters.score.adaptive_threshold import annotate_segments, extract_segments
+    from lol_highlight.filters.score.adaptive_threshold import (
+        annotate_segments,
+        extract_segments,
+    )
     from lol_highlight.filters.score.legacy_rules import merge_and_prune
 
     # 1. Build signal DataFrame
