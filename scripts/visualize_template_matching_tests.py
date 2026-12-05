@@ -11,7 +11,6 @@ Run with:
 
 import argparse
 import os
-import sys
 import tempfile
 
 import cv2
@@ -20,10 +19,9 @@ import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-
-from cv_feature_extractor import process_roi_ocr
-from template_matching import (
+from lol_highlight.filters.cv_features.filter import process_roi_ocr
+from lol_highlight.filters.cv_features.template_matching import (
+    TEMPLATES_DIR,
     get_gold_count_region,
     get_health_region,
     get_topright_4rois,
@@ -31,9 +29,9 @@ from template_matching import (
 )
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEST_IMAGE_PATH = os.path.join(PROJECT_ROOT, "data", "test_image.png")
-GOLD_TEMPLATE_PATH = os.path.join(PROJECT_ROOT, "templates", "lolGoldUI.png")
-MINION_TEMPLATE_PATH = os.path.join(PROJECT_ROOT, "templates", "minionCountUI.png")
+TEST_IMAGE_PATH = os.path.join(PROJECT_ROOT, "tests", "fixtures", "test_image.png")
+GOLD_TEMPLATE_PATH = str(TEMPLATES_DIR / "lolGoldUI.png")
+MINION_TEMPLATE_PATH = str(TEMPLATES_DIR / "minionCountUI.png")
 
 # Scale factors to test and their approximate resolution labels
 SCALES = [1.0, 0.75, 0.5, 0.33]

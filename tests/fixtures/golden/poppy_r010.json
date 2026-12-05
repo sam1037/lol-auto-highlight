@@ -1,0 +1,110 @@
+[
+  {
+    "start_seconds": 0.0,
+    "end_seconds": 10.0,
+    "duration": 10.0,
+    "source": [
+      "game_start"
+    ],
+    "dominant_signal": null
+  },
+  {
+    "start_seconds": 126.75,
+    "end_seconds": 127.75,
+    "duration": 1.0,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 285.4,
+    "end_seconds": 287.75,
+    "duration": 2.3500000000000227,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 378.25,
+    "end_seconds": 383.6,
+    "duration": 5.350000000000023,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 408.25,
+    "end_seconds": 412.25,
+    "duration": 4.0,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 497.75,
+    "end_seconds": 506.75,
+    "duration": 9.0,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 537.75,
+    "end_seconds": 544.25,
+    "duration": 6.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 664.25,
+    "end_seconds": 672.3,
+    "duration": 8.049999999999955,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 805.25,
+    "end_seconds": 806.25,
+    "duration": 1.0,
+    "dominant_signal": "health"
+  },
+  {
+    "start_seconds": 812.25,
+    "end_seconds": 813.75,
+    "duration": 1.5,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 858.25,
+    "end_seconds": 871.25,
+    "duration": 13.0,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1019.75,
+    "end_seconds": 1031.25,
+    "duration": 11.5,
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 1110.75,
+    "end_seconds": 1114.75,
+    "duration": 4.0,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 1223.25,
+    "end_seconds": 1225.4,
+    "duration": 2.150000000000091,
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 1255.75,
+    "end_seconds": 1271.25,
+    "duration": 15.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1360.75,
+    "end_seconds": 1399.75,
+    "duration": 39.0,
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 1437.75,
+    "end_seconds": 1447.75,
+    "duration": 10.0,
+    "source": [
+      "game_end"
+    ],
+    "dominant_signal": null
+  }
+]

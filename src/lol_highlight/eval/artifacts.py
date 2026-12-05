@@ -16,7 +16,7 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 
-import compare_ground_truth as cgt
+from lol_highlight.eval import compare_ground_truth as cgt
 
 
 def _mean(values: list[float]) -> float | None:

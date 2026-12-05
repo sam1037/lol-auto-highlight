@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from cv_feature_extractor import process_roi_ocr
+from lol_highlight.filters.cv_features.filter import process_roi_ocr
 
 
 class MockReader:
@@ -112,14 +112,12 @@ class TestHealthParsing:
         assert process_roi_ocr(DUMMY_FRAME, "health", f, FRAME_IDX, MockReader(["892/1470", "+110"])) is True
         assert f["health_current"]["raw"][FRAME_IDX] == 892
         assert f["health_max"]["raw"][FRAME_IDX] == 1470
-        assert f["health_percentage"]["raw"][FRAME_IDX] == pytest.approx(892 / 1470)
 
     def test_two_number_format(self):
         f = make_features_dict()
         assert process_roi_ocr(DUMMY_FRAME, "health", f, FRAME_IDX, MockReader(["1338", "2654", "+120"])) is True
         assert f["health_current"]["raw"][FRAME_IDX] == 1338
         assert f["health_max"]["raw"][FRAME_IDX] == 2654
-        assert f["health_percentage"]["raw"][FRAME_IDX] == pytest.approx(1338 / 2654)
 
     def test_empty_results_returns_false(self):
         f = make_features_dict()

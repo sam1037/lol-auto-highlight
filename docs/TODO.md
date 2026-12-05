@@ -1,4 +1,10 @@
-- [ ] fix test
-- [ ] refactor with pipeline archi and clean up
+- [x] fix test
+- [x] refactor with pipeline archi and clean up
+- [ ] better output dir name, and subfolder of viz, data
 - [ ] dev after report: activity detection (see old repo branch)
 - [ ] FE destkop app for better interface and better manage the highlights
+- [ ] ? decision api can incorprate?
+- [ ] improve how data is moved around
+- [ ] remove the unused health data extracted OCR (using the one extracted via color segmentation)
+- [ ] ? local theta instead of fixed global theta for streaming (for efficiency) and better hl?
+- [ ] on ctrl c force quit, remove partial downloaded files etc handler properly

@@ -5,6 +5,8 @@ Ported from feature_data_getter.py with adaptations for new schema.
 
 # ? should we name this timeseries processor instead
 
+import copy
+import json
 import logging
 from typing import Any, Dict, List, Tuple
 
@@ -12,7 +14,22 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression, RANSACRegressor
 
+from lol_highlight.models import CVFeatures, RawCVFeatures
+
 logger = logging.getLogger(__name__)
+
+
+class CleanFilter:
+    def __init__(self) -> None:
+        pass
+
+    def run(self, raw_cv_features: RawCVFeatures) -> CVFeatures:
+        # process_timeseries edits its input in place: give it a copy, so the
+        # (frozen) RawCVFeatures is left untouched
+        data = process_timeseries(copy.deepcopy(raw_cv_features.to_json()))
+        # JSON round trip: same shape as a saved file (string frame keys), so the
+        # extracted and the --cv-features paths hand score identical data
+        return CVFeatures.from_json(json.loads(json.dumps(data)))
 
 
 # ? todo sample freq and wind size?
@@ -203,9 +220,21 @@ def clean_timeseries(data: Dict[str, Any]) -> Dict[str, Any]:
 
             removed = raw_count - clean_count
             # Count values modified (not removed) e.g. by median filter
-            raw_norm = {int(k): float(v) for k, v in feature_data["raw"].items() if isinstance(v, (int, float))}
-            clean_norm = {int(k): float(v) for k, v in cleaned.items() if isinstance(v, (int, float))}
-            modified = sum(1 for k in raw_norm if k in clean_norm and abs(raw_norm[k] - clean_norm[k]) > 1e-6)
+            raw_norm = {
+                int(k): float(v)
+                for k, v in feature_data["raw"].items()
+                if isinstance(v, (int, float))
+            }
+            clean_norm = {
+                int(k): float(v)
+                for k, v in cleaned.items()
+                if isinstance(v, (int, float))
+            }
+            modified = sum(
+                1
+                for k in raw_norm
+                if k in clean_norm and abs(raw_norm[k] - clean_norm[k]) > 1e-6
+            )
             parts = [f"{removed} removed"]
             if modified:
                 parts.append(f"{modified} smoothed")

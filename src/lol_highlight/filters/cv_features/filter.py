@@ -3,13 +3,41 @@ import logging
 import math
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional, Protocol
 
 import cv2
 import easyocr
 import numpy as np
 
-from template_matching import TemplateMatchingROI
+from lol_highlight.filters.cv_features.template_matching import TemplateMatchingROI
+from lol_highlight.models import RawCVFeatures, VideoInfo
+
+
+@dataclass(frozen=True, slots=True)
+class CVSettings:
+    """Settings for the cv_features filter. Values come from config.py presets."""
+
+    sample_interval_sec: float = 1  # read the UI once per this many seconds of video
+    workers: int = 4  # parallel extraction processes
+
+
+class CVFeaturesFilter:
+    def __init__(self, settings: CVSettings = CVSettings()) -> None:
+        self.settings = settings
+
+    def run(self, video: VideoInfo, debug_dir: Path | None = None) -> RawCVFeatures:
+        """debug_dir: if given, the template-matching ROI image is saved there."""
+        data = extract_features(
+            str(video.path),
+            sample_interval_sec=self.settings.sample_interval_sec,
+            n_workers=self.settings.workers,
+            visualize_template_matching=debug_dir is not None,
+            output_dir=str(debug_dir) if debug_dir is not None else "outputs",
+        )
+        return RawCVFeatures.from_json(data)
+
 
 _FEATURE_KEYS = [
     "gold_count",
@@ -61,7 +89,7 @@ def detect_rois_robust(
 
     # Save visualisation of the merged ROIs on the last read frame if requested
     if merged and save_path and last_frame is not None:
-        from template_matching import draw_rois
+        from lol_highlight.filters.cv_features.template_matching import draw_rois
 
         draw_rois(last_frame, merged, save_path)
 

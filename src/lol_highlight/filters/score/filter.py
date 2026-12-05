@@ -7,16 +7,23 @@ Pipeline: cv_features + vad → signal DataFrame → preprocess → normalize �
 Replaces the rule-based simple_interesting_segments_selector from highlightAlgo.py.
 """
 
-import argparse
-import json
 import logging
 import math
+from collections.abc import Mapping
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 from scipy.ndimage import convolve1d
 
-from adaptive_thresholding import water_level_threshold
+from lol_highlight.filters.score.adaptive_threshold import water_level_threshold
+from lol_highlight.models import (
+    CVFeatures,
+    HighlightSegments,
+    ScoreDebugData,
+    Signal,
+    VADSegments,
+)
 
 HIGHLIGHT_ALGO_VERSION = "0.1.1"
 
@@ -35,26 +42,55 @@ SIGNALS = {
     "assists": ("assists", "rates"),
 }
 
-DEFAULT_SIGNAL_IMPORTANCES = {
-    "gold": 1,  # 1 is like the baseline
-    "health": 1.2,
-    "minion": 0.5,
-    "kills": 5,
-    "deaths": 4,
-    "assists": 4,
-    "vad": 0.5,  # discriminate vad since it is not rate of change and it is binary
-}
 
-# (sigma_pre_sec, sigma_post_sec) per signal
-DEFAULT_KERNEL_PARAMS = {
-    "gold": (1.5, 1),
-    "health": (1.5, 1),
-    "minion": (1, 1),
-    "kills": (10, 5),
-    "deaths": (8, 5),
-    "assists": (8, 5),
-    "vad": (0.3, 0.3),
-}
+@dataclass(frozen=True, slots=True)
+class ScoreSettings:
+    """Settings for the score filter. Values come from config.py presets."""
+
+    signal_importances: Mapping[Signal, float]  # weight per signal; 1 ≈ baseline
+    kernel_params: Mapping[
+        Signal, tuple[float, float]
+    ]  # (sigma_pre_sec, sigma_post_sec)
+    merge_gap: float = 3.0  # merge segments with gap <= this (s)
+    min_duration: float = 0.25  # drop segments shorter than this (s)
+    normalization_percentile: float = 0.75
+    extend_vad_boundaries: bool = True  # extend segments to cover full VAD speech spans
+    # Highlight length: binary-search for target_ratio, unless threshold is set
+    # (fixed theta, no search). -r / -t on the CLI override these.
+    target_ratio: float = 0.45
+    threshold: float | None = None
+
+
+# fliter class
+class ScoreFilter:
+    def __init__(self, settings: ScoreSettings) -> None:
+        self.settings = settings
+
+    def run(
+        self, cv_features: CVFeatures, vad_segments: VADSegments
+    ) -> tuple[HighlightSegments, ScoreDebugData]:
+        s = self.settings
+        # threshold wins when set; otherwise binary-search for target_ratio
+        if s.threshold is not None:
+            length = {"threshold": s.threshold}
+        else:
+            length = {"target_duration_ratio": s.target_ratio}
+        segments, weighted_df, smoothed_df, importance_score, theta = (
+            heatmap_highlight_selector(
+                cv_features_data=cv_features.to_json(),
+                vad_data=vad_segments.to_json(),
+                signal_importances=s.signal_importances,
+                kernel_params=s.kernel_params,
+                normalization_percentile=s.normalization_percentile,
+                merge_gap=s.merge_gap,
+                min_duration=s.min_duration,
+                extend_vad_boundaries=s.extend_vad_boundaries,
+                return_intermediates=True,
+                **length,
+            )
+        )
+        debug = ScoreDebugData(theta, weighted_df, smoothed_df, importance_score)
+        return HighlightSegments.from_json(segments), debug
 
 
 # ── Pipeline functions ──────────────────────────────────────────────────────
@@ -170,11 +206,10 @@ def normalize(df: pd.DataFrame, percentile: float = 0.75) -> pd.DataFrame:
 
 
 def apply_weights(
-    df: pd.DataFrame, signal_importances: dict | None = None
+    df: pd.DataFrame, signal_importances: Mapping[Signal, float]
 ) -> pd.DataFrame:
     """Multiply each signal row by its importance weight."""
-    weights = signal_importances or DEFAULT_SIGNAL_IMPORTANCES
-    weight_series = pd.Series(weights)
+    weight_series = pd.Series(dict(signal_importances))
     # Only use weights for signals present in the dataframe
     weight_series = weight_series.reindex(df.index, fill_value=1.0)
     return df.mul(weight_series, axis=0)
@@ -194,11 +229,11 @@ def _make_asym_gaussian(sigma_pre_sec, sigma_post_sec, resolution_sec, truncate=
 
 def smooth_signals(
     df: pd.DataFrame,
-    bin_size: float = DEFAULT_BIN_SIZE,
-    kernel_params: dict | None = None,
+    bin_size: float,
+    kernel_params: Mapping[Signal, tuple[float, float]],
 ) -> pd.DataFrame:
     """Apply per-signal asymmetric Gaussian smoothing."""
-    params = kernel_params or DEFAULT_KERNEL_PARAMS
+    params = kernel_params
     smoothed = df.copy().astype(float)
     for signal in df.index:
         if signal in params:
@@ -291,13 +326,14 @@ DEFAULT_FIXED_THRESHOLD = 1.0
 
 def heatmap_highlight_selector(
     cv_features_data: dict,
+    *,
+    signal_importances: Mapping[Signal, float],
+    kernel_params: Mapping[Signal, tuple[float, float]],
     vad_data: list | None = None,
     target_duration_ratio: float | None = None,
     target_seconds: float | None = None,
     threshold: float | None = None,
     bin_size: float = DEFAULT_BIN_SIZE,
-    signal_importances: dict | None = None,
-    kernel_params: dict | None = None,
     normalization_percentile: float = 0.75,
     merge_gap: float = 3.0,
     min_duration: float = 0.25,
@@ -346,8 +382,11 @@ def heatmap_highlight_selector(
             "Provide at most one of: target_duration_ratio, target_seconds, threshold."
         )
 
-    from adaptive_thresholding import annotate_segments, extract_segments
-    from highlightAlgo import merge_and_prune
+    from lol_highlight.filters.score.adaptive_threshold import (
+        annotate_segments,
+        extract_segments,
+    )
+    from lol_highlight.filters.score.legacy_rules import merge_and_prune
 
     # 1. Build signal DataFrame
     df = build_signal_dataframe(cv_features_data, vad_data, bin_size)
@@ -450,48 +489,3 @@ def heatmap_highlight_selector(
     if return_intermediates:
         return segments, weighted_df, smoothed_df, importance_score, theta
     return segments
-
-
-# ── CLI ─────────────────────────────────────────────────────────────────────
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s - %(message)s")
-
-    parser = argparse.ArgumentParser(description="Heatmap-based highlight selector")
-    parser.add_argument(
-        "--cv-features", type=str, required=True, help="Path to CV features JSON"
-    )
-    parser.add_argument(
-        "--vad-data", type=str, default=None, help="Path to VAD data JSON"
-    )
-    parser.add_argument(
-        "--target-ratio",
-        type=float,
-        default=0.10,
-        help="Target highlight duration as ratio of video (default: 0.10)",
-    )
-    args = parser.parse_args()
-
-    with open(args.cv_features) as f:
-        cv_data = json.load(f)
-
-    vad = None
-    if args.vad_data:
-        with open(args.vad_data) as f:
-            vad = json.load(f)
-
-    segments = heatmap_highlight_selector(
-        cv_data,
-        vad_data=vad,
-        target_duration_ratio=args.target_ratio,
-        return_intermediates=False,
-    )
-
-    total = sum(s["duration"] for s in segments)
-    print(f"\nSelected {len(segments)} segments (total {total:.1f}s):")
-    for i, seg in enumerate(segments):
-        dom = seg.get("dominant_signal", "?")
-        print(
-            f"  [{i + 1:>2}] {seg['start_seconds']:7.1f}s - {seg['end_seconds']:7.1f}s  "
-            f"({seg['duration']:.1f}s)  dominant={dom}"
-        )

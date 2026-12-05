@@ -21,14 +21,8 @@ import logging
 import sys
 from pathlib import Path
 
-# Add src to path so we can import modules
-script_dir = Path(__file__).parent.resolve() 
-project_root = script_dir.parent              
-src_path = project_root / "src"               
-sys.path.insert(0, str(src_path))
-
-from cv_feature_extractor import extract_features, save_to_json
-from timeseries_processing import process_timeseries
+from lol_highlight.filters.clean import process_timeseries
+from lol_highlight.filters.cv_features.filter import extract_features, save_to_json
 
 # Configure logging
 logging.basicConfig(

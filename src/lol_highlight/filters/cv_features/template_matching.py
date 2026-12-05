@@ -1,6 +1,7 @@
-# This file test with template matching to extract useful timeseries data from lol videos
+# This file use template matching to extract useful timeseries data from lol videos
 
 import argparse
+from pathlib import Path
 
 import cv2
 import easyocr
@@ -8,13 +9,15 @@ import numpy as np
 
 DEBUG = False
 
+TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "assets" / "templates"
+
 
 # class to wrap the template matching ROIs
 class TemplateMatchingROI:
     def __init__(
         self,
-        gold_template_path: str = "templates/lolGoldUI.png",
-        minion_template_path: str = "templates/minionCountUI.png",
+        gold_template_path: str = str(TEMPLATES_DIR / "lolGoldUI.png"),
+        minion_template_path: str = str(TEMPLATES_DIR / "minionCountUI.png"),
     ):
         self.gold_template_path = gold_template_path
         self.minion_template_path = minion_template_path
@@ -235,8 +238,8 @@ def get_gold_count_region(
         search_region=(0.5, 0.5, 1.0, 1.0),
     )
     if not gold_icon_match_box:
-        # handle error / exeception properly
-        raise ValueError("Gold icon match box not found. Template matching failed.")
+        print(f"gold icon not found (best score {score:.3f})")
+        return None
 
     # find the ROI (gold count)
     img_h, img_w = source_image.shape[:2]
@@ -395,14 +398,14 @@ if __name__ == "__main__":
         "-t",
         "--template",
         type=str,
-        default="templates/lolGoldUI.png",
+        default=str(TEMPLATES_DIR / "lolGoldUI.png"),
         help="Path to the template image",
     )
     parser.add_argument(
         "-m",
         "--minion-template",
         type=str,
-        default="templates/minionCountUI.png",
+        default=str(TEMPLATES_DIR / "minionCountUI.png"),
         help="Path to the minion count UI template",
     )
     parser.add_argument(
@@ -424,15 +427,12 @@ if __name__ == "__main__":
     print(f"template img: {goldUI_template_path}")
 
     # get ROIs with template matching
-    gold_icon_region, gold_count_region = get_gold_count_region(
-        source_path, goldUI_template_path
-    )
-
-    print(f"gold icon region: {gold_icon_region}")
-
-    if not gold_count_region:
+    gold_result = get_gold_count_region(source_path, goldUI_template_path)
+    if not gold_result:
         print("no gold count region found")
         exit()
+    gold_icon_region, gold_count_region = gold_result
+    print(f"gold icon region: {gold_icon_region}")
 
     topright_4rois = get_topright_4rois(source_path, minionUI_template_path)
     if not topright_4rois:

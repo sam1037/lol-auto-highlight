@@ -1,6 +1,6 @@
 """
-Runs main.py for each video in data/raw_footage (or specified files),
-saves outputs to outputs/, and generates CV feature visualizations.
+Runs lol-highlight for each video in data/raw_footage (or specified files)
+and saves the outputs (incl. plots) to outputs/.
 """
 
 import argparse
@@ -22,22 +22,21 @@ DEFAULT_OUTPUT_DIR = REPO_ROOT / "outputs"
 
 def run_video(video_path: Path, output_dir: Path, quiet: bool):
     output_dir.mkdir(parents=True, exist_ok=True)
-    video_name = video_path.stem
 
     logger.info(f"{'=' * 60}")
     logger.info(f"Processing: {video_path.name}")
     logger.info(f"{'=' * 60}")
 
-    # Run main.py
+    # Run the pipeline; it writes every output (incl. the CV analysis plot)
+    # into a timestamped run dir inside output_dir
     cmd = [
         "uv",
         "run",
-        str(REPO_ROOT / "src" / "main.py"),
+        "lol-highlight",
         "--input_video",
         str(video_path),
-        "--output-dir",
+        "-o",
         str(output_dir),
-        "--visualize-cv",
     ]
     if quiet:
         cmd.append("--quiet")
@@ -45,34 +44,9 @@ def run_video(video_path: Path, output_dir: Path, quiet: bool):
     result = subprocess.run(cmd, cwd=str(REPO_ROOT))
     if result.returncode != 0:
         logger.error(
-            f"main.py failed for {video_path.name} (exit code {result.returncode})"
+            f"lol-highlight failed for {video_path.name} (exit code {result.returncode})"
         )
         return False
-
-    # Run visualize_features.py on the saved cv_features JSON
-    cv_features_path = output_dir / f"{video_name}_cv_features.json"
-    viz_output_path = output_dir / f"{video_name}_cv_analysis.png"
-
-    if cv_features_path.exists():
-        logger.info(f"Generating visualization for {cv_features_path.name}...")
-        viz_cmd = [
-            "uv",
-            "run",
-            str(REPO_ROOT / "scripts" / "visualize_features.py"),
-            str(cv_features_path),
-            "--output",
-            str(viz_output_path),
-            "--no-show",
-        ]
-        viz_result = subprocess.run(viz_cmd, cwd=str(REPO_ROOT))
-        if viz_result.returncode != 0:
-            logger.warning(f"Visualization failed for {video_path.name}")
-        else:
-            logger.info(f"Visualization saved to {viz_output_path}")
-    else:
-        logger.warning(
-            f"CV features file not found, skipping visualization: {cv_features_path}"
-        )
 
     # Move video to processed dir
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)

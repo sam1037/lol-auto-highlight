@@ -6,10 +6,34 @@ import os
 import subprocess
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from numpy import mean, median
 from silero_vad import get_speech_timestamps, load_silero_vad, read_audio
+
+from lol_highlight.models import VADSegments, VideoInfo
+
+
+@dataclass(frozen=True, slots=True)
+class VADSettings:
+    """Settings for the vad filter. Values come from config.py presets."""
+
+    speech_pad_ms: int = 100  # padding added around each detected speech segment
+    min_silence_ms: int = 600  # minimum silence that splits two speech segments
+
+
+class VADFilter:
+    def __init__(self, settings: VADSettings = VADSettings()) -> None:
+        self.settings = settings
+
+    def run(self, video: VideoInfo) -> VADSegments:
+        timestamps = detect_speech_timestamps(
+            source_video_path=str(video.path),
+            speech_pad_ms=self.settings.speech_pad_ms,
+            min_silence_duration_ms=self.settings.min_silence_ms,
+        )
+        return VADSegments.from_json(timestamps)
 
 
 def _run_command(command: list[str]) -> str:
@@ -94,9 +118,16 @@ def print_speech_stat(speech_timestamp: list[dict[str, float]]) -> None:
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Run Silero VAD on a video and print speech stats.")
+    parser = argparse.ArgumentParser(
+        description="Run Silero VAD on a video and print speech stats."
+    )
     parser.add_argument("video", help="Path to input video")
-    parser.add_argument("-o", "--output", default="outputs/speech_timestamps.json", help="Output JSON path")
+    parser.add_argument(
+        "-o",
+        "--output",
+        default="outputs/speech_timestamps.json",
+        help="Output JSON path",
+    )
     args = parser.parse_args()
 
     start_time = time.time()

@@ -8,10 +8,8 @@ import json
 import os
 import sys
 
-# Add src/ to path so we can import the module
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-
-from newHighlightAlgo import heatmap_highlight_selector
+from lol_highlight.config import get_config
+from lol_highlight.filters.score.filter import heatmap_highlight_selector
 
 VALID_SIGNALS = {"gold", "health", "minion", "kills", "deaths", "assists", "vad"}
 
@@ -46,8 +44,13 @@ def run_test(cv_path: str, vad_path: str | None, target_ratio: float = 0.10):
     print(f"Target highlight: {target_seconds:.1f}s ({target_ratio * 100:.0f}%)")
     print()
 
+    settings = get_config("default").score
     segments = heatmap_highlight_selector(
-        cv_data, vad_data=vad_data, target_duration_ratio=target_ratio
+        cv_data,
+        vad_data=vad_data,
+        target_duration_ratio=target_ratio,
+        signal_importances=settings.signal_importances,
+        kernel_params=settings.kernel_params,
     )
 
     # ── Validate ────────────────────────────────────────────────────────

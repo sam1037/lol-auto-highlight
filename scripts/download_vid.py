@@ -29,6 +29,12 @@ def download_video(url, output_path="data/raw_footage/", resolutions=["1080"], n
             "outtmpl": f"{output_path}{filename}",
             "cookiefile": COOKIES_PATH,
             "quiet": False,
+            # YouTube often drops long single requests mid-stream: download in
+            # 10 MB chunks, retry dropped ones, and resume partial files.
+            "http_chunk_size": 10 * 1024 * 1024,
+            "retries": 10,
+            "fragment_retries": 10,
+            "continuedl": True,
         }
 
         try:

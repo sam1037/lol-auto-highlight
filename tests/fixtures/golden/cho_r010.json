@@ -1,0 +1,94 @@
+[
+  {
+    "start_seconds": 0.0,
+    "end_seconds": 10.0,
+    "duration": 10.0,
+    "source": [
+      "game_start"
+    ],
+    "dominant_signal": null
+  },
+  {
+    "start_seconds": 132.25,
+    "end_seconds": 132.75,
+    "duration": 0.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 155.25,
+    "end_seconds": 159.0,
+    "duration": 3.75,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 341.25,
+    "end_seconds": 343.75,
+    "duration": 2.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 366.75,
+    "end_seconds": 368.75,
+    "duration": 2.0,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 523.25,
+    "end_seconds": 533.8,
+    "duration": 10.549999999999955,
+    "dominant_signal": "deaths"
+  },
+  {
+    "start_seconds": 616.25,
+    "end_seconds": 620.0,
+    "duration": 3.75,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 677.25,
+    "end_seconds": 682.75,
+    "duration": 5.5,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 764.2,
+    "end_seconds": 781.3,
+    "duration": 17.09999999999991,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 866.75,
+    "end_seconds": 897.2,
+    "duration": 30.450000000000045,
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 927.75,
+    "end_seconds": 936.9,
+    "duration": 9.149999999999977,
+    "source": [],
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1053.9,
+    "end_seconds": 1075.25,
+    "duration": 21.34999999999991,
+    "dominant_signal": "assists"
+  },
+  {
+    "start_seconds": 1157.9,
+    "end_seconds": 1160.25,
+    "duration": 2.349999999999909,
+    "source": [],
+    "dominant_signal": "kills"
+  },
+  {
+    "start_seconds": 1292.8666666666666,
+    "end_seconds": 1302.8666666666666,
+    "duration": 10.0,
+    "source": [
+      "game_end"
+    ],
+    "dominant_signal": null
+  }
+]

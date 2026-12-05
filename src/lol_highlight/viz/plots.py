@@ -7,6 +7,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import MultipleLocator
 
+from lol_highlight.models import CVFeatures, HighlightSegments, ScoreDebugData
+
 logger = logging.getLogger(__name__)
 
 
@@ -215,7 +217,9 @@ def plot_heatmap_analysis(
         ax.set_yticklabels(df.index, fontsize=8)
         ax.invert_yaxis()  # row 0 (first signal) at top
         ax.set_title(title)
-        ax.tick_params(labelbottom=False)  # hide x tick labels; only bottom panel shows them
+        ax.tick_params(
+            labelbottom=False
+        )  # hide x tick labels; only bottom panel shows them
         return mesh
 
     # ── Panel 1: before smoothing ────────────────────────────────────────
@@ -385,3 +389,32 @@ def event_timeline_visualization(event_timeline):
     Input: event_timeline
     Output: visualization plot of event timeline, x axis = event type, y axis = time, can scroll horizontally
     """
+
+
+def save_run_plots(
+    cv_features: CVFeatures,
+    highlights: HighlightSegments,
+    debug: ScoreDebugData,
+    out_dir: Path,
+    prefix: str,
+) -> None:
+    """Save every plot of one pipeline run into out_dir as {prefix}_*.png."""
+    plot_feature_analysis(
+        cv_features.to_json(),
+        output_path=str(out_dir / f"{prefix}_cv_analysis.png"),
+        show_plot=False,
+    )
+    plot_heatmap_analysis(
+        debug.weighted_df,
+        debug.smoothed_df,
+        debug.importance_score,
+        segments=highlights.to_json(),
+        output_path=str(out_dir / f"{prefix}_heatmap_analysis.png"),
+        show_plot=False,
+        threshold=debug.theta,
+    )
+    plot_signal_distributions(
+        debug.weighted_df,
+        output_path=str(out_dir / f"{prefix}_signal_distributions.png"),
+        show_plot=False,
+    )

@@ -35,6 +35,7 @@ def require_cookies():
         print(COOKIES_HELP, file=sys.stderr)
         sys.exit(1)
 
+
 # TODO error handling: e.g. if fail in making highlight, remove the downloaded raw footage
 
 
@@ -101,7 +102,7 @@ def run_main_pipeline(video_path, main_args):
         video_path: Path to the video file
         main_args: List of additional arguments to pass to main.py
     """
-    cmd = ["uv", "run", "src/main.py", "-i", video_path] + main_args
+    cmd = ["uv", "run", "lol-highlight", "-i", video_path] + main_args
 
     print("\n🎬 Starting highlight generation pipeline...")
     print(f"   Command: {' '.join(cmd)}\n")
@@ -222,40 +223,10 @@ Examples:
 
     # Visualization options
     parser.add_argument(
-        "--visualize-cv",
-        action="store_true",
-        default=True,
-        help="Generate CV feature visualizations",
-    )
-    parser.add_argument(
-        "--visualize-heatmap",
-        action="store_true",
-        default=True,
-        help="Generate heatmap visualization",
-    )
-    parser.add_argument(
-        "--visualize-template-matching",
-        action="store_true",
-        default=True,
-        help="Generate template matching ROI visualization",
-    )
-    parser.add_argument(
-        "--no-visualize-cv",
-        dest="visualize_cv",
+        "--no-viz",
+        dest="visualize",
         action="store_false",
-        help="Skip CV visualizations",
-    )
-    parser.add_argument(
-        "--no-visualize-heatmap",
-        dest="visualize_heatmap",
-        action="store_false",
-        help="Skip heatmap visualization",
-    )
-    parser.add_argument(
-        "--no-visualize-template-matching",
-        dest="visualize_template_matching",
-        action="store_false",
-        help="Skip template matching visualization",
+        help="Skip all plots",
     )
 
     args = parser.parse_args()
@@ -274,20 +245,8 @@ Examples:
     if args.skip_video:
         main_args.append("--skip-video")
 
-    if args.visualize_cv:
-        main_args.append("--visualize-cv")
-    else:
-        main_args.append("--no-visualize-cv")
-
-    if args.visualize_heatmap:
-        main_args.append("--visualize-heatmap")
-    else:
-        main_args.append("--no-visualize-heatmap")
-
-    if args.visualize_template_matching:
-        main_args.append("--visualize-template-matching")
-    else:
-        main_args.append("--no-visualize-template-matching")
+    if not args.visualize:
+        main_args.append("--no-viz")
 
     # Add highlight selection mode
     if args.target_ratio is not None:
