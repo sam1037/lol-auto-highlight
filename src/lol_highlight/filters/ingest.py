@@ -3,50 +3,69 @@
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 import cv2
+import yt_dlp
 
 from lol_highlight.models import VideoInfo
 
 logger = logging.getLogger(__name__)
 
 
-# TODO ingest setting (whats this for?) e.g. download resolution, download footage dir
 @dataclass(frozen=True, slots=True)
-class IngestSettings: ...
+class IngestSettings:
+    """Settings for the ingest filter: only used when the source is a URL."""
+
+    download_dir: str = "data/raw_footage"  # str, so Config.to_json() stays JSON-safe
+    max_height: int = 1080  # download resolution cap
 
 
 class IngestFilter:
-    def __init__(self, settings: IngestSettings) -> None:
-        # TODO ingestSetting as class attribute
+    def __init__(self, settings: IngestSettings = IngestSettings()) -> None:
         self.settings = settings
 
     def run(self, source: str) -> VideoInfo:
         if _is_url(source):
-            logger.info("URL detected, downloading from source")
-            path: Path = self._download(source)
+            logger.info("URL detected, downloading %s", source)
+            path = self._download(source)
         else:
-            path: Path = Path(source)
-        return ingest_from_path(path)
+            path = Path(source).expanduser().resolve()
+        return _ingest_from_path(path)
 
-    # todo
-    # method instead, as it will need ingestSetting, which will be a class field
-    def _download(self, source: str):
-        return Path()
+    def _download(self, url: str) -> Path:
+        """Download one video with yt-dlp, preferring H.264 in mp4 (what cut needs)."""
+        h = self.settings.max_height
+        out_dir = Path(self.settings.download_dir).expanduser().resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        ydl_opts = {
+            "format": (
+                f"bestvideo[height<={h}][ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]"
+                f"/bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]"
+                f"/best[height<={h}][ext=mp4]/best"
+            ),
+            "outtmpl": str(out_dir / f"%(title)s_{h}p.%(ext)s"),
+            "merge_output_format": "mp4",
+            "quiet": True,
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            downloads = info.get("requested_downloads") or []
+            path = (
+                Path(downloads[0]["filepath"])
+                if downloads
+                else Path(ydl.prepare_filename(info))
+            )
+        logger.info("Downloaded to %s", path)
+        return path
 
 
-# todo
-def _is_url(source: str):
-    return False
+def _is_url(source: str) -> bool:
+    return urlparse(source).scheme in {"http", "https"}
 
 
-def ingest_from_path(
-    path: Path,
-) -> VideoInfo:
-    # ? assume abs path?
-    # ? how to resolve path TODO
-    # TODO resolve path
-    # validate the path, check if valid footage and valid video format (currently only support h.264)
+def _ingest_from_path(path: Path) -> VideoInfo:
+    # checks the container only; the H.264 codec check lives in cut (only smartcut needs it)
     if not path.is_file():  # False if missing or a directory
         raise FileNotFoundError(f"Video not found: {path}")
     if path.suffix.lower() != ".mp4":

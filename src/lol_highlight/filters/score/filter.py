@@ -67,8 +67,30 @@ class ScoreFilter:
         self.settings = settings
 
     def run(
-        self, CVFeatures: CVFeatures, VADSegments: VADSegments
-    ) -> tuple[HighlightSegments, ScoreDebugData]: ...
+        self, cv_features: CVFeatures, vad_segments: VADSegments
+    ) -> tuple[HighlightSegments, ScoreDebugData]:
+        s = self.settings
+        # threshold wins when set; otherwise binary-search for target_ratio
+        if s.threshold is not None:
+            length = {"threshold": s.threshold}
+        else:
+            length = {"target_duration_ratio": s.target_ratio}
+        segments, weighted_df, smoothed_df, importance_score, theta = (
+            heatmap_highlight_selector(
+                cv_features_data=cv_features.to_json(),
+                vad_data=vad_segments.to_json(),
+                signal_importances=s.signal_importances,
+                kernel_params=s.kernel_params,
+                normalization_percentile=s.normalization_percentile,
+                merge_gap=s.merge_gap,
+                min_duration=s.min_duration,
+                extend_vad_boundaries=s.extend_vad_boundaries,
+                return_intermediates=True,
+                **length,
+            )
+        )
+        debug = ScoreDebugData(theta, weighted_df, smoothed_df, importance_score)
+        return HighlightSegments.from_json(segments), debug
 
 
 # ── Pipeline functions ──────────────────────────────────────────────────────

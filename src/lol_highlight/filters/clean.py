@@ -5,6 +5,8 @@ Ported from feature_data_getter.py with adaptations for new schema.
 
 # ? should we name this timeseries processor instead
 
+import copy
+import json
 import logging
 from typing import Any, Dict, List, Tuple
 
@@ -21,8 +23,13 @@ class CleanFilter:
     def __init__(self) -> None:
         pass
 
-    # todo
-    def run(self, rawCVFeatures: RawCVFeatures) -> CVFeatures: ...
+    def run(self, raw_cv_features: RawCVFeatures) -> CVFeatures:
+        # process_timeseries edits its input in place: give it a copy, so the
+        # (frozen) RawCVFeatures is left untouched
+        data = process_timeseries(copy.deepcopy(raw_cv_features.to_json()))
+        # JSON round trip: same shape as a saved file (string frame keys), so the
+        # extracted and the --cv-features paths hand score identical data
+        return CVFeatures.from_json(json.loads(json.dumps(data)))
 
 
 # ? todo sample freq and wind size?

@@ -4,6 +4,7 @@ import math
 import os
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional, Protocol
 
 import cv2
@@ -26,7 +27,16 @@ class CVFeaturesFilter:
     def __init__(self, settings: CVSettings = CVSettings()) -> None:
         self.settings = settings
 
-    def run(self, video: VideoInfo) -> RawCVFeatures: ...
+    def run(self, video: VideoInfo, debug_dir: Path | None = None) -> RawCVFeatures:
+        """debug_dir: if given, the template-matching ROI image is saved there."""
+        data = extract_features(
+            str(video.path),
+            sample_interval_sec=self.settings.sample_interval_sec,
+            n_workers=self.settings.workers,
+            visualize_template_matching=debug_dir is not None,
+            output_dir=str(debug_dir) if debug_dir is not None else "outputs",
+        )
+        return RawCVFeatures.from_json(data)
 
 
 _FEATURE_KEYS = [

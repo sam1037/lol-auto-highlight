@@ -29,10 +29,6 @@ import ffmpeg
 
 from lol_highlight.models import HighlightSegments, VideoInfo
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
 logger = logging.getLogger(__name__)
 
 
@@ -40,14 +36,44 @@ class CutFilter:
     def __init__(self) -> None:
         pass
 
+    def validate(self, video: VideoInfo) -> None:
+        """Raise ValueError unless the video is H.264, the only codec smartcut handles.
+
+        Separate from run() so the pipeline can fail fast, before the slow filters.
+        """
+        try:
+            codec = subprocess.check_output(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "v:0",
+                    "-show_entries",
+                    "stream=codec_name",
+                    "-of",
+                    "default=noprint_wrappers=1:nokey=1",
+                    str(video.path),
+                ],
+                text=True,
+            ).strip()
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            raise ValueError(
+                f"Could not determine video codec of {video.path}: {e}"
+            ) from e
+        if codec != "h264":
+            raise ValueError(
+                f"Unsupported video codec {codec!r} in {video.path}: only H.264 is supported"
+            )
+
     def run(
         self,
-        videoInfo: VideoInfo,
+        video: VideoInfo,
         highlight_segments: HighlightSegments,
         output_path: Path,
     ) -> Path:
-        # TODO refactor form the cut video smartcut method
-        return Path()
+        cut_video_smartcut(video.path, highlight_segments.to_json(), output_path)
+        return output_path
 
 
 def cut_video_smartcut(input_video_path, segments_of_interest, output_video_path):
@@ -112,6 +138,9 @@ def cut_video_smartcut(input_video_path, segments_of_interest, output_video_path
 
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+    )
     parser = argparse.ArgumentParser(
         description="Cut video based on highlight segments."
     )

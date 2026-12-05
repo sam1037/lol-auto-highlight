@@ -27,8 +27,13 @@ class VADFilter:
     def __init__(self, settings: VADSettings = VADSettings()) -> None:
         self.settings = settings
 
-    # TODO
-    def run(self, videoInfo: VideoInfo) -> VADSegments: ...
+    def run(self, video: VideoInfo) -> VADSegments:
+        timestamps = detect_speech_timestamps(
+            source_video_path=str(video.path),
+            speech_pad_ms=self.settings.speech_pad_ms,
+            min_silence_duration_ms=self.settings.min_silence_ms,
+        )
+        return VADSegments.from_json(timestamps)
 
 
 def _run_command(command: list[str]) -> str:
