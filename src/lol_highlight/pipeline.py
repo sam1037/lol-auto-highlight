@@ -18,6 +18,7 @@ from lol_highlight.filters.cv_features.filter import CVFeaturesFilter
 from lol_highlight.filters.ingest import IngestFilter
 from lol_highlight.filters.score.filter import HIGHLIGHT_ALGO_VERSION, ScoreFilter
 from lol_highlight.filters.vad import VADFilter
+from lol_highlight.viz.plots import save_run_plots
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ def _validate(run_options: RunOptions) -> None:
 
 
 # entry point
+# ! TODO later change names of the filters to more comprehensible, e.g. cleanFilter actually calc rate of change as well, scoreFilter also bad name
 def run_pipeline(
     run_options: RunOptions, paths: RunPaths | None = None
 ) -> models.HighlightSegments:
@@ -158,9 +160,17 @@ def run_pipeline(
     _save_json(config.to_json(), paths.file("algo_config.json"))
 
     if run_options.visualize:
-        _visualize(cv_features, highlight_segments, score_debug_data, paths)
-
-    # ! TODO later change names of the filters to more comprehensible, e.g. cleanFilter actually calc rate of change as well, scoreFilter also bad name
+        try:  # a failing plot is logged, never fatal
+            save_run_plots(
+                cv_features,
+                highlight_segments,
+                score_debug_data,
+                paths.run_dir,
+                paths.prefix,
+            )
+            logger.info("✓ Plots saved to %s", paths.run_dir)
+        except Exception as e:
+            logger.error("Failed to generate plots: %s", e)
 
     # cut filter if not skipped
     if run_options.cut and videoInfo is not None:
@@ -182,41 +192,3 @@ def run_pipeline(
     logger.info("=" * 60)
 
     return highlight_segments
-
-
-def _visualize(
-    cv_features: models.CVFeatures,
-    highlights: models.HighlightSegments,
-    debug: models.ScoreDebugData,
-    paths: RunPaths,
-) -> None:
-    """Save the plots. A failing plot is logged, never fatal."""
-    try:
-        from lol_highlight.viz.plots import (
-            plot_feature_analysis,
-            plot_heatmap_analysis,
-            plot_signal_distributions,
-        )
-
-        plot_feature_analysis(
-            cv_features.to_json(),
-            output_path=str(paths.file("cv_analysis.png")),
-            show_plot=False,
-        )
-        plot_heatmap_analysis(
-            debug.weighted_df,
-            debug.smoothed_df,
-            debug.importance_score,
-            segments=highlights.to_json(),
-            output_path=str(paths.file("heatmap_analysis.png")),
-            show_plot=False,
-            threshold=debug.theta,
-        )
-        plot_signal_distributions(
-            debug.weighted_df,
-            output_path=str(paths.file("signal_distributions.png")),
-            show_plot=False,
-        )
-        logger.info("✓ Plots saved to %s", paths.run_dir)
-    except Exception as e:
-        logger.error("Failed to generate plots: %s", e)
