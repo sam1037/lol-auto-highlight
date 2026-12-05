@@ -40,7 +40,7 @@ uv sync
 uv run lol-highlight -i path/to/gameplay.mp4 -r 0.5
 ```
 
-`-i` is the input footage: a local `.mp4` file or a video URL (downloaded with yt-dlp to `data/raw_footage/`). The video must be H.264 to be cut.
+`-i` is the input footage: a local `.mp4` file or a single-video URL (downloaded as mp4 with yt-dlp to `data/raw_footage/`; playlist URLs are rejected). The video must be H.264 to be cut.
 
 Set the highlight length with one of:
 
@@ -52,7 +52,7 @@ Set the highlight length with one of:
 
 Other useful flags: `--config NAME` picks a preset (`default`, `kda_focus`, `vad_heavy`, `farming_montage`), `--no-cut` skips the video cut, `--no-viz` skips the plots. Run `uv run lol-highlight -h` for the full list.
 
-Results are saved to `outputs/z{DDMM_HHmm}_v{version}_{video}/`: the highlight video, the selected segments (JSON), the extracted features, and analysis plots. For example:
+Results are saved to `outputs/z{DDMM_HHmm}_v{version}_{video}/` (for a URL, `{video}` is its video id): the highlight video, the selected segments (JSON), the extracted features, and analysis plots. For example:
 
 ```text
 outputs/z2611_1756_v0.1.1_gameplay/
@@ -91,6 +91,7 @@ The suite covers CV feature extraction, the pipe data types and a golden-master 
 - `tests/test_template_matching.py`: locating the UI regions with template matching, on synthetic images and (`slow`) on a real gameplay screenshot at several scales.
 - `tests/test_models.py`: every bundled data file loads into the typed models and saves back unchanged.
 - `tests/test_golden.py`: regression check that cleaning, highlight selection and the full pipeline on the bundled data reproduce saved outputs exactly.
+- `tests/test_review_fixes.py`: run naming for URLs, `-d` validation, download handling (with a fake yt-dlp) and the CLI flags the scripts use.
 
 See [docs/testing.md](docs/testing.md) for details.
 

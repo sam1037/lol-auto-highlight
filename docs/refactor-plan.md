@@ -148,20 +148,20 @@ Verified after the move: 61 passed, 3 xpassed; `uv run lol-highlight` output mat
 
 ### 3. Add new files and edit
 
-- Add `models.py` (frozen pipe dataclasses + `to_json`/`from_json`) — done, with `tests/test_models.py`. Then `pipeline.py` and the new `cli.py`.
-- Wrap each step as a filter class with a typed `run(...)`. Filters convert to and from the old dicts at their boundary.
-- Move file writing out of filters into `pipeline.py`.
-- Relocate `detect_kda_change` to `eval/kda_events.py`, keep one `merge_and_prune`, delete `highlightAlgo.py`.
-- Return `(HighlightSegments, ScoreDebugData)` from `score` instead of the list/5-tuple switch; always include the debug data and drop `return_intermediates`. Segments become frozen `Segment` / `HighlightSegment` dataclasses, so `merge_and_prune` and VAD extension return new segments instead of mutating.
-- Move settings into config — done: `sample_interval_sec`, CV workers, VAD pad / min silence and `target_ratio` / `threshold` now live in the per-filter settings, with the same defaults in every preset. Removed: the unused `_DEV` preset, the legacy `0.1.2`–`0.1.4` config aliases, and score's own `__main__` CLI (`lol-highlight --cv-features` covers it). `-d` still passes seconds to `score` for now; converting it to a ratio moves into `pipeline.py`.
+- Add `models.py` (frozen pipe dataclasses + `to_json`/`from_json`) — done, with `tests/test_models.py`. Then `pipeline.py` and the new `cli.py` — done.
+- Wrap each step as a filter class with a typed `run(...)`. Filters convert to and from the old dicts at their boundary — done.
+- Move file writing out of filters into `pipeline.py` — done, except the template-matching image: `CVFeaturesFilter.run(video, debug_dir)` still saves it. Plots live in `viz.save_run_plots`, called by the pipeline.
+- Relocate `detect_kda_change` to `eval/kda_events.py`, keep one `merge_and_prune`, delete `highlightAlgo.py` — not done: both still live in `filters/score/legacy_rules.py`.
+- Return `(HighlightSegments, ScoreDebugData)` from `score` instead of the list/5-tuple switch; always include the debug data and drop `return_intermediates`. Segments become frozen `Segment` / `HighlightSegment` dataclasses, so `merge_and_prune` and VAD extension return new segments instead of mutating. Partly done: `ScoreFilter.run` returns the tuple, but internally still calls the selector with `return_intermediates=True` on dicts.
+- Move settings into config — done: `sample_interval_sec`, CV workers, VAD pad / min silence and `target_ratio` / `threshold` now live in the per-filter settings, with the same defaults in every preset. Removed: the unused `_DEV` preset, the legacy `0.1.2`–`0.1.4` config aliases, and score's own `__main__` CLI (`lol-highlight --cv-features` covers it). `-d` is converted to a ratio in `pipeline.py` — done.
 - Update notebook imports to the new package and `config`.
 
 ### 4. Verify
 
-- Both baselines on all 5 videos (× 3 settings for score): exact match.
-- Tests green.
-- Regression tests on the bundled data: mostly covered by `tests/test_golden.py`. Switch its calls to the new filter classes / `pipeline.py`; optionally split it into `tests/filters/test_score.py` and `test_clean.py`.
-- Update the README (structure, usage, filter diagram) and `system_archi.png`.
+- Both baselines on all 5 videos (× 3 settings for score): exact match — done.
+- Tests green — done.
+- Regression tests on the bundled data: `tests/test_golden.py` now calls `CleanFilter`, `ScoreFilter` and `run_pipeline` — done. Optional: split into `tests/filters/test_score.py` and `test_clean.py`.
+- Update the README (structure, usage, filter diagram) — done; `system_archi.png` is not updated.
 
 ## Later (optional)
 

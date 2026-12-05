@@ -15,7 +15,9 @@ No video is needed: tests use the bundled data in `data/` and `tests/fixtures/`.
 | `test_cv_feature_extractor.py` | unit | OCR text → numbers (gold, KDA, minions, current/max HP), with a mock OCR reader |
 | `test_template_matching.py` (fast) | unit | template matching on synthetic images: finds the pattern, threshold, bad inputs |
 | `test_template_matching.py` (`slow`) | component | real screenshot (`tests/fixtures/test_image.png`, 2559×1439) downscaled to 0.75/0.5/0.33×: anchors found, derived ROIs valid and in bounds |
-| `test_golden.py` | integration (golden master) | `clean` and highlight selection reproduce saved outputs exactly |
+| `test_models.py` | unit | every bundled data file loads into the `models.py` types and saves back unchanged |
+| `test_golden.py` | integration (golden master) | `CleanFilter`, `ScoreFilter` and `run_pipeline` reproduce saved outputs exactly |
+| `test_review_fixes.py` | unit | URL run naming, `-d` with no video duration, download handling (fake yt-dlp: playlists rejected, mp4 only, readable errors), CLI flags used by `scripts/` |
 
 ### Golden-master tests (`test_golden.py`)
 
@@ -25,8 +27,9 @@ The safety net for refactors. Covers everything after CV extraction:
 data/cv_features + data/vad → clean → score → highlights
 ```
 
-- `test_clean_matches_bundled`: strips the bundled CV features to raw values, reruns `clean`, expects the stored `clean` / `rates` exactly.
-- `test_highlights_match_golden`: 5 videos × 3 modes (`-r 0.45`, `-r 0.1`, `-t 1.0`), expects `tests/fixtures/golden/{video}_{mode}.json` exactly.
+- `test_clean_matches_bundled`: strips the bundled CV features to raw values, reruns `CleanFilter`, expects the stored `clean` / `rates` exactly.
+- `test_highlights_match_golden`: `ScoreFilter` on 5 videos × 3 modes (`-r 0.45`, `-r 0.1`, `-t 1.0`), expects `tests/fixtures/golden/{video}_{mode}.json` exactly.
+- `test_pipeline_matches_golden`: the same 15 cases end to end through `run_pipeline`, checking the `highlights.json` it writes.
 
 Comparison is exact. The only normalisation is sorting each segment's `source` list (it's built from a set).
 
@@ -35,7 +38,8 @@ Comparison is exact. The only normalisation is sorting each segment's `source` l
 - CV extraction end to end (`extract_features`, EasyOCR, worker processes): needs video.
 - Health bar colour segmentation (`process_health_roi_for_heatlh_percentage`). `data/healthbar/` has 0/62/75/100% images that would make a good unit test.
 - Template matching *position* correctness: tests check ROIs are valid, not that they land on the right UI element.
-- Video cutting.
+- Video cutting, VAD extraction and real URL downloads (download logic is tested against a fake yt-dlp).
+- `-d` end to end: the golden files cover `-r` and `-t` only.
 
 ## Regenerating golden files
 

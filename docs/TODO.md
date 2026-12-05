@@ -1,5 +1,6 @@
-- [ ] fix test
-- [ ] refactor with pipeline archi and clean up
+- [x] fix test
+- [x] refactor with pipeline archi and clean up
+- [ ] better output dir name, and subfolder of viz, data
 - [ ] dev after report: activity detection (see old repo branch)
 - [ ] FE destkop app for better interface and better manage the highlights
 - [ ] ? decision api can incorprate?
