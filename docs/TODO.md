@@ -7,3 +7,4 @@
 - [ ] improve how data is moved around
 - [ ] remove the unused health data extracted OCR (using the one extracted via color segmentation)
 - [ ] ? local theta instead of fixed global theta for streaming (for efficiency) and better hl?
+- [ ] on ctrl c force quit, remove partial downloaded files etc handler properly
