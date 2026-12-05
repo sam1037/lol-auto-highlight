@@ -40,22 +40,31 @@ class IngestFilter:
         out_dir.mkdir(parents=True, exist_ok=True)
         ydl_opts = {
             "format": (
-                f"bestvideo[height<={h}][ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]"
-                f"/bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]"
-                f"/best[height<={h}][ext=mp4]/best"
+                f"bestvideo[height<=?{h}][ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]"
+                f"/bestvideo[height<=?{h}][ext=mp4]+bestaudio[ext=m4a]"
+                f"/best[height<=?{h}][ext=mp4]"  # mp4 only: ingest rejects others
             ),
             "outtmpl": str(out_dir / f"%(title)s_{h}p.%(ext)s"),
             "merge_output_format": "mp4",
+            "noplaylist": True,  # a playlist URL downloads only its current video
             "quiet": True,
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            downloads = info.get("requested_downloads") or []
-            path = (
-                Path(downloads[0]["filepath"])
-                if downloads
-                else Path(ydl.prepare_filename(info))
-            )
+            try:
+                # look first, download second: a playlist-only URL would otherwise
+                # download every video before we notice
+                info = ydl.extract_info(url, download=False)
+                if info.get("_type") == "playlist":
+                    raise ValueError(f"Playlist URLs aren't supported: {url}")
+                info = ydl.process_ie_result(info, download=True)
+            except yt_dlp.utils.DownloadError as e:
+                raise ValueError(
+                    f"Download failed for {url} (no mp4 at or below {h}p?): {e}"
+                ) from e
+        downloads = info.get("requested_downloads")
+        if not downloads:
+            raise ValueError(f"No video file downloaded from {url}")
+        path = Path(downloads[0]["filepath"])
         logger.info("Downloaded to %s", path)
         return path
 

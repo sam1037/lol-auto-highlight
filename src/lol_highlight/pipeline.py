@@ -3,12 +3,14 @@
 
 import json
 import logging
+import re
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import lol_highlight.models as models
 from lol_highlight.config import Config
@@ -48,13 +50,24 @@ class RunPaths:
 
 def make_run_paths(run_options: RunOptions) -> RunPaths:
     """Name the run after the video (or the CV features file when there is no video)."""
-    name_source = run_options.source or run_options.cv_features_path
-    if name_source is None:
+    if run_options.source:
+        name = _run_name(run_options.source)
+    elif run_options.cv_features_path:
+        name = run_options.cv_features_path.stem
+    else:
         raise ValueError("Need source or cv_features_path to name the run")
-    name = Path(str(name_source)).stem
     timestamp = time.strftime("%d%m_%H%M")
     run_dir = run_options.output_dir / f"z{timestamp}_v{HIGHLIGHT_ALGO_VERSION}_{name}"
     return RunPaths(run_dir=run_dir, prefix=name[:5])
+
+
+def _run_name(source: str) -> str:
+    """File stem for a local path; for a URL, its video id (e.g. watch?v=abc → abc)."""
+    url = urlparse(source)
+    if url.scheme not in {"http", "https"}:
+        return Path(source).stem
+    name = parse_qs(url.query).get("v", [""])[0] or Path(url.path).stem or url.netloc
+    return re.sub(r"[^\w-]", "_", name)  # keep it a safe folder/file name
 
 
 # logs how long the block took and records it in timings
@@ -148,6 +161,11 @@ def run_pipeline(
     # because only now is the video duration known
     score_settings = config.score
     if run_options.target_duration_sec is not None:
+        if cv_features.metadata.video_duration <= 0:
+            raise ValueError(
+                "-d needs the video duration, but the CV features metadata has "
+                f"video_duration={cv_features.metadata.video_duration}"
+            )
         ratio = run_options.target_duration_sec / cv_features.metadata.video_duration
         score_settings = replace(score_settings, target_ratio=ratio, threshold=None)
         config = replace(config, score=score_settings)  # so algo_config.json shows it
