@@ -40,7 +40,17 @@ uv sync
 uv run lol-highlight -i path/to/gameplay.mp4 -r 0.5
 ```
 
-`-i` specifies the path to the input footage, and `-r` specifies the length of the highlight as a ratio of the original footage's length (default to 0.45 when not provided).
+`-i` is the input footage: a local `.mp4` file or a video URL (downloaded with yt-dlp to `data/raw_footage/`). The video must be H.264 to be cut.
+
+Set the highlight length with one of:
+
+| Flag | Meaning |
+| --- | --- |
+| `-r 0.5` | Ratio of the highlight to original footage length (default: 0.45) |
+| `-d 1:30` | Target duration, in seconds (`90`) or mm:ss (`1:30`) |
+| `-t 1.0` | Fixed importance threshold: keep every moment scoring above it |
+
+Other useful flags: `--config NAME` picks a preset (`default`, `kda_focus`, `vad_heavy`, `farming_montage`), `--no-cut` skips the video cut, `--no-viz` skips the plots. Run `uv run lol-highlight -h` for the full list.
 
 Results are saved to `outputs/z{DDMM_HHmm}_v{version}_{video}/`: the highlight video, the selected segments (JSON), the extracted features, and analysis plots. For example:
 
@@ -54,6 +64,7 @@ outputs/z2611_1756_v0.1.1_gameplay/
 ├── gamep_heatmap_analysis.png      Heatmap before/after smoothing + importance score
 ├── gamep_signal_distributions.png  Per-signal score histograms
 ├── gamep_cv_analysis.png           Raw/clean/rate plots per CV feature
+├── gameplay_template_matching.png  UI regions found by template matching
 └── gamep_1.log                     Run log
 ```
 
@@ -74,17 +85,24 @@ uv run pytest                 # all tests
 uv run pytest -m "not slow"   # skip tests that use a real screenshot
 ```
 
-The suite covers CV feature extraction and a golden-master regression check:
+The suite covers CV feature extraction, the pipe data types and a golden-master regression check:
 
 - `tests/test_cv_feature_extractor.py`: OCR text parsing for gold, KDA, minion count and health, using a mock OCR reader.
 - `tests/test_template_matching.py`: locating the UI regions with template matching, on synthetic images and (`slow`) on a real gameplay screenshot at several scales.
-- `tests/test_golden.py`: regression check that cleaning and highlight selection on the bundled data reproduce saved outputs exactly.
+- `tests/test_models.py`: every bundled data file loads into the typed models and saves back unchanged.
+- `tests/test_golden.py`: regression check that cleaning, highlight selection and the full pipeline on the bundled data reproduce saved outputs exactly.
 
 See [docs/testing.md](docs/testing.md) for details.
 
 ## Project Structure
 
-The pipeline is a chain of filters, each taking typed data in and passing typed data on: `ingest` → `cv feature extraction` and `vad` → `clean & rate of change` → `score` → `cut`.
+The project uses a pipeline architecture. Each filter is a class that takes its settings in `__init__` and has one typed `run()`; the data passed between filters (the pipes) are frozen dataclasses in `models.py`. Filters never call each other: `pipeline.py` runs them in order, times them and writes the outputs.
+
+<p align="center">
+  <img src="docs/images/excalidraw_system_design.png" width="100%" alt="System design: CLI, pipeline, models and visualization">
+  <br>
+  <em>System design: the CLI hands config and runtime args to the pipeline, which writes the outputs.</em>
+</p>
 
 <p align="center">
   <img src="docs/images/pipeline-design.png" width="100%" alt="Pipeline design: filters and the data passed between them">
@@ -95,8 +113,10 @@ The pipeline is a chain of filters, each taking typed data in and passing typed 
 ```text
 .
 ├── src/lol_highlight/
-│   ├── cli.py         Entry point for the lol-highlight command
-│   ├── config.py      Algorithm presets and settings
+│   ├── cli.py         Entry point for the lol-highlight command: flags, logging
+│   ├── pipeline.py    Runs the filters in order and writes the outputs
+│   ├── models.py      Typed data passed between filters
+│   ├── config.py      Presets: one settings section per filter
 │   ├── filters/       One module per filter: ingest, cv_features, clean, vad, score, cut
 │   ├── assets/        Template images for UI detection
 │   ├── eval/          Comparison against ground truth

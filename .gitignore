@@ -12,7 +12,7 @@ dist/
 # Secrets / local config
 .env
 scripts/cookies.txt
-CLAUDE.md
+CLAUDE.local.md
 
 # OS / editor
 .DS_Store
